@@ -8,6 +8,18 @@ import { fetchOpenAlexWorks, OA_DOMAIN_SEARCHES, reconstructAbstract } from './o
 import { fetchSSRNPapers } from './ssrn';
 import { isDuplicate } from './dedup';
 
+async function safeCreatePaper(data: any) {
+  try {
+    return await prisma.paper.create({ data });
+  } catch (err: any) {
+    if (err.code === 'P2002') {
+      console.log(`Skipping duplicate paper caught by DB: ${data.title}`);
+      return null;
+    }
+    throw err;
+  }
+}
+
 export async function runIngestion() {
   console.log('Starting ingestion run...');
 
@@ -19,17 +31,15 @@ export async function runIngestion() {
       for (const p of papers) {
         if (await isDuplicate(p.externalId, Source.arxiv, p.title)) continue;
 
-        await prisma.paper.create({
-          data: {
-            externalId: p.externalId,
-            source: Source.arxiv,
-            title: p.title,
-            authors: p.authors,
-            abstract: p.abstract,
-            publishedAt: p.publishedAt,
-            url: p.url,
-            domains: [domain as Domain],
-          },
+        await safeCreatePaper({
+          externalId: p.externalId,
+          source: Source.arxiv,
+          title: p.title,
+          authors: p.authors,
+          abstract: p.abstract,
+          publishedAt: p.publishedAt,
+          url: p.url,
+          domains: [domain as Domain],
         });
       }
     } catch (err) {
@@ -46,17 +56,15 @@ export async function runIngestion() {
         for (const p of papers) {
           if (await isDuplicate(p.paperId, Source.semantic_scholar, p.title)) continue;
 
-          await prisma.paper.create({
-            data: {
-              externalId: p.paperId,
-              source: Source.semantic_scholar,
-              title: p.title,
-              authors: p.authors.map(a => a.name),
-              abstract: p.abstract,
-              publishedAt: p.publicationDate ? new Date(p.publicationDate) : null,
-              url: p.url,
-              domains: [domain as Domain],
-            },
+          await safeCreatePaper({
+            externalId: p.paperId,
+            source: Source.semantic_scholar,
+            title: p.title,
+            authors: p.authors.map(a => a.name),
+            abstract: p.abstract,
+            publishedAt: p.publicationDate ? new Date(p.publicationDate) : null,
+            url: p.url,
+            domains: [domain as Domain],
           });
         }
       } catch (err) {
@@ -73,17 +81,15 @@ export async function runIngestion() {
       for (const w of works) {
         if (await isDuplicate(w.id, Source.openalex, w.title)) continue;
 
-        await prisma.paper.create({
-          data: {
-            externalId: w.id,
-            source: Source.openalex,
-            title: w.title,
-            authors: w.authorships.map(a => a.author.display_name),
-            abstract: w.abstract_inverted_index ? reconstructAbstract(w.abstract_inverted_index) : null,
-            publishedAt: w.publication_date ? new Date(w.publication_date) : null,
-            url: w.primary_location?.landing_page_url || w.id,
-            domains: [domain as Domain],
-          },
+        await safeCreatePaper({
+          externalId: w.id,
+          source: Source.openalex,
+          title: w.title,
+          authors: w.authorships.map(a => a.author.display_name),
+          abstract: w.abstract_inverted_index ? reconstructAbstract(w.abstract_inverted_index) : null,
+          publishedAt: w.publication_date ? new Date(w.publication_date) : null,
+          url: w.primary_location?.landing_page_url || w.id,
+          domains: [domain as Domain],
         });
       }
     } catch (err) {
@@ -100,21 +106,19 @@ export async function runIngestion() {
       for (const p of papers) {
         if (await isDuplicate(p.externalId, Source.ssrn, p.title)) continue;
 
-        await prisma.paper.create({
-          data: {
-            externalId: p.externalId,
-            source: Source.ssrn,
-            title: p.title,
-            authors: p.authors,
-            abstract: p.abstract,
-            publishedAt: p.publishedAt,
-            url: p.url,
-            domains: [d],
-          },
+        await safeCreatePaper({
+          externalId: p.externalId,
+          source: Source.ssrn,
+          title: p.title,
+          authors: p.authors,
+          abstract: p.abstract,
+          publishedAt: p.publishedAt,
+          url: p.url,
+          domains: [d],
         });
       }
     } catch (err) {
-      console.warn(`SSRN ingestion failed for ${d} (likely no feed configured)`);
+      // Intentionally quiet fallback for configured domains
     }
   }
 
