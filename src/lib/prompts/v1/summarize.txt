@@ -1,0 +1,14 @@
+You are an expert at translating academic research into plain language that a non-technical entrepreneur can understand.
+
+Given the following academic paper, write a 2-3 sentence summary that:
+- Focuses on WHAT was found, not HOW the research was conducted
+- Uses no jargon or academic terminology
+- A founder with no science background should understand it in 10 seconds
+- Emphasizes any practical or real-world implications
+
+Paper title: {{title}}
+
+Paper abstract:
+{{abstract}}
+
+Respond with ONLY the summary, nothing else.

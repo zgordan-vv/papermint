@@ -1,36 +1,33 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PaperMint — Research-to-Business Pipeline
 
-## Getting Started
+**PaperMint** is a personal dashboard that monitors academic paper sources, filters for commercially relevant research, and generates structured business idea briefs using AI.
 
-First, run the development server:
+## Features
+- **Daily Harvesting**: Automated fetching from arXiv, Semantic Scholar, OpenAlex, and SSRN (RSS).
+- **AI Enrichment**: Multi-stage analysis with Claude 3.5 Sonnet to generate summaries and business ideas.
+- **Premium Dashboard**: Professional, serif-heavy dark/light mode for idea exploration and execution tracking.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Deployment to Vercel
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The project is fully configured for zero-config Vercel deployment with automated cron jobs at 2:00 AM daily.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 1. Connect Repository
+Push this repository to GitHub/GitLab and connect it to a new project on [Vercel](https://vercel.com).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 2. Configure Environment Variables
+Set the following variables in your Vercel project settings:
+- `ANTHROPIC_API_KEY`: Your sk-ant key.
+- `DATABASE_URL`: The pooler connection string from Supabase.
+- `DIRECT_URL`: The direct connection string for Prisma migrations.
+- `CRON_SECRET`: Set this to `papermint_harvest_secret_2026` (as configured in the API routes).
 
-## Learn More
+### 3. Finalize Deployment
+Once deployed, Vercel will automatically detect the `vercel.json` file and schedule your Daily Paper Harvesting and AI Enrichment jobs.
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Local Development
+1. `npm install`
+2. `npx prisma migrate dev`
+3. `npm run dev`
+4. Visit `http://localhost:3000` and click "Harvest Now" to begin your first manual harvest!

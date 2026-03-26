@@ -1,0 +1,22 @@
+You are a venture analyst who reads academic research to find commercial opportunities.
+
+Given this paper and its plain-language summary, analyze the commercial potential. Respond ONLY with valid JSON (no markdown, no backticks):
+
+{
+  "problem": "What real-world problem does this research address?",
+  "who_pays": "Who would pay to have this problem solved?",
+  "current_solutions": "What solutions exist today in this space?",
+  "novelty_score": 3,
+  "novelty_rationale": "Why this score (1-5, where 5 = completely new insight with no commercial equivalent)"
+}
+
+Paper title: {{title}}
+Summary: {{summary}}
+Abstract: {{abstract}}
+
+Scoring guide:
+1 = well-known, many existing solutions
+2 = known problem, but research adds a meaningful angle
+3 = interesting twist that could differentiate a product
+4 = genuinely new insight with few commercial applications
+5 = breakthrough finding that could create a new market category

@@ -1,0 +1,128 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Source {
+  arxiv
+  semantic_scholar
+  openalex
+  ssrn
+  google_scholar
+}
+
+enum Domain {
+  ai
+  marketing
+  sociology
+  futurology
+}
+
+enum ProcessingStatus {
+  pending
+  enriching
+  enriched
+  failed
+}
+
+enum IdeaType {
+  saas
+  api
+  consulting
+  content
+  marketplace
+  tool
+}
+
+enum Complexity {
+  weekend
+  month
+  quarter
+}
+
+enum KanbanColumn {
+  interesting
+  researching
+  validating
+  building
+}
+
+model Paper {
+  id                String           @id @default(uuid())
+  externalId        String           @map("external_id")
+  source            Source
+  title             String
+  authors           String[]
+  abstract          String?          @db.Text
+  publishedAt       DateTime?        @map("published_at")
+  url               String
+  domains           Domain[]
+  summary           String?          @db.Text
+  commercialSignal  Json?            @map("commercial_signal")
+  noveltyScore      Int?             @map("novelty_score") @db.SmallInt
+  processingStatus  ProcessingStatus @default(pending) @map("processing_status")
+  processingError   String?          @map("processing_error")
+  promptVersion     String?          @map("prompt_version")
+  ingestedAt        DateTime         @default(now()) @map("ingested_at")
+  enrichedAt        DateTime?        @map("enriched_at")
+
+  ideas             IdeaPaper[]
+
+  @@unique([source, externalId])
+  @@index([processingStatus])
+  @@index([publishedAt(sort: Desc)])
+  @@index([noveltyScore(sort: Desc)])
+  @@index([domains])
+  @@map("papers")
+}
+
+model Idea {
+  id              String       @id @default(uuid())
+  concept         String
+  ideaType        IdeaType     @map("idea_type")
+  targetCustomer  String?      @map("target_customer")
+  revenueModel    String?      @map("revenue_model")
+  complexity      Complexity?
+  moat            String?
+  domains         Domain[]
+  isCollision     Boolean      @default(false) @map("is_collision")
+  starred         Boolean      @default(false)
+  notes           String?      @db.Text
+  kanbanColumn    KanbanColumn? @map("kanban_column")
+  promptVersion   String?      @map("prompt_version")
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  papers          IdeaPaper[]
+
+  @@index([starred])
+  @@index([isCollision])
+  @@index([ideaType])
+  @@index([complexity])
+  @@index([createdAt(sort: Desc)])
+  @@map("ideas")
+}
+
+model IdeaPaper {
+  ideaId  String @map("idea_id")
+  paperId String @map("paper_id")
+
+  idea    Idea   @relation(fields: [ideaId], references: [id], onDelete: Cascade)
+  paper   Paper  @relation(fields: [paperId], references: [id], onDelete: Cascade)
+
+  @@id([ideaId, paperId])
+  @@map("idea_papers")
+}
+
+model IngestionCursor {
+  id        String   @id
+  source    Source
+  cursor    String   // Last timestamp, page token, or offset
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  @@map("ingestion_cursors")
+}
