@@ -25,13 +25,22 @@ const COMPLEXITY_LABELS: Record<Complexity, string> = {
 interface IdeaBriefProps {
   id: string;
   concept: string;
-  type: IdeaType;
-  complexity: Complexity;
-  target: string;
+  type?: IdeaType;
+  complexity?: Complexity | null;
+  target?: string | null;
   isStarred?: boolean;
 }
 
-export function IdeaBrief({ id, concept, type, complexity, target, isStarred = false }: IdeaBriefProps) {
+export function IdeaBrief({ 
+  id, 
+  concept, 
+  type = 'saas' as IdeaType, 
+  complexity = 'weekend' as Complexity, 
+  target = 'Market', 
+  isStarred = false 
+}: IdeaBriefProps) {
+  const comp = complexity || 'weekend';
+  const displayTarget = target || 'Market';
   const [starred, setStarred] = useState(isStarred);
 
   const toggleStar = async (e: React.MouseEvent) => {
@@ -52,34 +61,40 @@ export function IdeaBrief({ id, concept, type, complexity, target, isStarred = f
     <Link
       href={`/ideas/${id}`}
       target="_blank"
-      className="block group"
+      className="block group h-full"
     >
-      <div className="bg-white rounded-lg border-l-4 border-indigo-500 p-4 shadow-sm hover:shadow-md hover:border-indigo-600 transition-all group animate-in fade-in slide-in-from-left duration-300">
-        <div className="flex items-start justify-between mb-2">
-          <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ring-1 ring-inset ${TYPE_COLORS[type]}`}>
+      <div className="bg-white rounded-lg border-l-4 border-indigo-500 p-5 shadow-sm hover:shadow-lg hover:border-indigo-600 transition-all duration-300 h-full flex flex-col animate-in fade-in slide-in-from-left duration-300">
+        <div className="flex items-start justify-between mb-4">
+          <span className={`px-2.5 py-1 rounded text-[10px] font-black uppercase tracking-widest ring-1 ring-inset ${TYPE_COLORS[type]}`}>
             {type}
           </span>
           <div className="flex items-center gap-3">
-            <span className="text-[10px] font-medium text-gray-400">
-              {COMPLEXITY_LABELS[complexity]}
+            <span className="text-[10px] font-black text-stone-400 uppercase tracking-tighter">
+              {COMPLEXITY_LABELS[comp]}
             </span>
             <button 
               onClick={toggleStar}
-              className={`text-lg transition-all hover:scale-125 ${starred ? 'text-amber-400 opacity-100 drop-shadow-sm' : 'text-stone-400 opacity-60 hover:text-amber-500 hover:opacity-100'}`}
+              className={`text-xl transition-all hover:scale-125 ${starred ? 'text-amber-400 opacity-100 drop-shadow-sm' : 'text-stone-300 opacity-40 hover:text-amber-500 hover:opacity-100'}`}
             >
               {starred ? '★' : '☆'}
             </button>
           </div>
         </div>
-        <h4 className="text-sm font-semibold text-gray-900 leading-tight mb-2 group-hover:text-indigo-600 transition-colors">
-          {concept}
-        </h4>
-        <p className="text-[11px] text-gray-500 leading-relaxed italic">
-          Customer: <span className="text-gray-700 not-italic font-medium">{target}</span>
-        </p>
-        <span className="text-[10px] text-indigo-400 font-bold uppercase tracking-widest mt-2 block opacity-0 group-hover:opacity-100 transition-opacity">
-          View full idea →
-        </span>
+        
+        <div className="flex-1 mb-6">
+          <h4 className="text-base font-black font-serif text-stone-900 leading-tight mb-3 group-hover:text-indigo-600 transition-colors">
+            {concept}
+          </h4>
+          <p className="text-[11px] text-stone-500 leading-relaxed italic">
+            Customer: <span className="text-stone-700 not-italic font-bold">{displayTarget}</span>
+          </p>
+        </div>
+
+        <div className="mt-auto pt-4 border-t border-stone-50">
+          <span className="text-[10px] text-indigo-500 font-black uppercase tracking-[0.2em] flex items-center gap-2 group-hover:gap-3 transition-all">
+            Open Idea <span className="text-xs">→</span>
+          </span>
+        </div>
       </div>
     </Link>
   );
