@@ -65,7 +65,7 @@ export function IdeaBrief({ id, concept, type, complexity, target, isStarred = f
             </span>
             <button 
               onClick={toggleStar}
-              className={`text-sm transition-all hover:scale-125 ${starred ? 'text-amber-400 opacity-100 drop-shadow-sm' : 'text-stone-300 opacity-40 hover:opacity-100'}`}
+              className={`text-lg transition-all hover:scale-125 ${starred ? 'text-amber-400 opacity-100 drop-shadow-sm' : 'text-stone-400 opacity-60 hover:text-amber-500 hover:opacity-100'}`}
             >
               {starred ? '★' : '☆'}
             </button>

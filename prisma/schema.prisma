@@ -98,6 +98,7 @@ model Idea {
   promptVersion   String?      @map("prompt_version")
   pitch           Json?        // Generated VC pitch, cached after first generation
   pitchedAt       DateTime?    @map("pitched_at")
+  viewedAt        DateTime?    @map("viewed_at")
   createdAt       DateTime     @default(now()) @map("created_at")
 
   papers          IdeaPaper[]

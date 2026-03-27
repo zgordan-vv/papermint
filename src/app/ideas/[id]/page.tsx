@@ -12,6 +12,12 @@ export default async function IdeaPage({ params }: { params: Promise<{ id: strin
   const idea = await prisma.idea.findUnique({ where: { id } });
   if (!idea) notFound();
 
+  // Track visit
+  await prisma.idea.update({
+    where: { id },
+    data: { viewedAt: new Date() }
+  });
+
   const paperLink = await prisma.ideaPaper.findFirst({ where: { ideaId: id } });
   const sourcePaper = paperLink
     ? await prisma.paper.findUnique({ where: { id: paperLink.paperId } })
