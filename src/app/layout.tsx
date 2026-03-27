@@ -32,9 +32,12 @@ export default function RootLayout({
           <Link href="/collisions" className="px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-widest text-stone-400 hover:text-stone-900 transition-colors hover:bg-stone-50">
             Collisions
           </Link>
+          <Link href="/favorites" className="px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-widest text-stone-400 hover:text-stone-900 transition-colors hover:bg-stone-50">
+            Favorites
+          </Link>
           <div className="w-[1px] h-4 bg-stone-200 mx-2"></div>
           <Link href="/saved" className="px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-widest text-indigo-500 hover:bg-indigo-50 transition-colors">
-            Saved
+            Sandbox
           </Link>
         </nav>
         {children}

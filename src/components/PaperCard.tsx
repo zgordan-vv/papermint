@@ -25,6 +25,7 @@ interface PaperCardProps {
       ideaType: any;
       complexity: any;
       targetCustomer: string | null;
+      starred: boolean;
     }[];
   };
 }
@@ -80,6 +81,7 @@ export function PaperCard({ paper }: PaperCardProps) {
               type={idea.ideaType}
               complexity={idea.complexity}
               target={idea.targetCustomer || 'Undisclosed Market'}
+              isStarred={idea.starred}
             />
           ))}
         </div>

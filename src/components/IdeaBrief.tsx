@@ -1,6 +1,11 @@
 // src/components/IdeaBrief.tsx
 
+'use client';
+
 import { IdeaType, Complexity } from '@/types';
+import { toggleStarIdea } from '@/app/actions/ideas';
+import { useState } from 'react';
+import Link from 'next/link';
 
 const TYPE_COLORS: Record<IdeaType, string> = {
   saas: 'bg-blue-50 text-blue-600 ring-blue-100',
@@ -23,24 +28,48 @@ interface IdeaBriefProps {
   type: IdeaType;
   complexity: Complexity;
   target: string;
+  isStarred?: boolean;
 }
 
-export function IdeaBrief({ id, concept, type, complexity, target }: IdeaBriefProps) {
+export function IdeaBrief({ id, concept, type, complexity, target, isStarred = false }: IdeaBriefProps) {
+  const [starred, setStarred] = useState(isStarred);
+
+  const toggleStar = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    // Optimistic update
+    setStarred(!starred);
+    
+    const res = await toggleStarIdea(id);
+    if (!res.success) {
+      // Rollback
+      setStarred(starred);
+    }
+  };
+
   return (
-    <a
+    <Link
       href={`/ideas/${id}`}
       target="_blank"
-      rel="noopener noreferrer"
-      className="block"
+      className="block group"
     >
-      <div className="bg-white rounded-lg border-l-4 border-indigo-500 p-4 shadow-sm hover:shadow-md hover:border-indigo-600 transition-all group animate-in fade-in slide-in-from-left duration-300 cursor-pointer">
+      <div className="bg-white rounded-lg border-l-4 border-indigo-500 p-4 shadow-sm hover:shadow-md hover:border-indigo-600 transition-all group animate-in fade-in slide-in-from-left duration-300">
         <div className="flex items-start justify-between mb-2">
           <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ring-1 ring-inset ${TYPE_COLORS[type]}`}>
             {type}
           </span>
-          <span className="text-[10px] font-medium text-gray-400">
-            {COMPLEXITY_LABELS[complexity]}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-[10px] font-medium text-gray-400">
+              {COMPLEXITY_LABELS[complexity]}
+            </span>
+            <button 
+              onClick={toggleStar}
+              className={`text-sm transition-all hover:scale-125 ${starred ? 'text-amber-400 opacity-100 drop-shadow-sm' : 'text-stone-300 opacity-40 hover:opacity-100'}`}
+            >
+              {starred ? '★' : '☆'}
+            </button>
+          </div>
         </div>
         <h4 className="text-sm font-semibold text-gray-900 leading-tight mb-2 group-hover:text-indigo-600 transition-colors">
           {concept}
@@ -52,6 +81,6 @@ export function IdeaBrief({ id, concept, type, complexity, target }: IdeaBriefPr
           View full idea →
         </span>
       </div>
-    </a>
+    </Link>
   );
 }

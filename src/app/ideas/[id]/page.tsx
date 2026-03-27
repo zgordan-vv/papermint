@@ -42,6 +42,7 @@ export default async function IdeaPage({ params }: { params: Promise<{ id: strin
           paperTitle={sourcePaper?.title ?? null}
           paperSummary={sourcePaper?.summary ?? null}
           initialPitch={idea.pitch as any ?? null}
+          initialStarred={idea.starred}
         />
 
         {/* Source paper */}

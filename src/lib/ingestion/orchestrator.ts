@@ -10,6 +10,10 @@ import { isDuplicate } from './dedup';
 
 async function safeCreatePaper(data: Prisma.PaperCreateInput) {
   try {
+    // Cap future dates to Now
+    if (data.publishedAt && new Date(data.publishedAt as Date) > new Date()) {
+      data.publishedAt = new Date();
+    }
     return await prisma.paper.create({ data });
   } catch (err: any) {
     if (err.code === 'P2002') {

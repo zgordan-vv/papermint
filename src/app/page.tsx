@@ -41,6 +41,7 @@ async function getPapers(page: number, onlyEnriched: boolean) {
       ideaType: link.idea.ideaType,
       complexity: link.idea.complexity,
       targetCustomer: link.idea.targetCustomer,
+      starred: link.idea.starred,
     });
     return acc;
   }, {} as Record<string, any[]>);

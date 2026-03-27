@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { toggleStarIdea } from '@/app/actions/ideas';
 
 interface ElevatorSpeech {
   problem: string;
@@ -40,6 +41,7 @@ interface Props {
   paperTitle: string | null;
   paperSummary: string | null;
   initialPitch: Pitch | null;
+  initialStarred: boolean;
 }
 
 const TYPE_COLORS: Record<string, string> = {
@@ -86,11 +88,21 @@ function MarketCard({ label, sub, value, color }: { label: string; sub: string; 
   );
 }
 
-export function IdeaPitchExpander({ ideaId, concept, targetCustomer, revenueModel, moat, ideaType, complexity, problem, paperTitle, paperSummary, initialPitch }: Props) {
+export function IdeaPitchExpander({ 
+  ideaId, concept, targetCustomer, revenueModel, moat, ideaType, complexity, problem, paperTitle, paperSummary, initialPitch, initialStarred 
+}: Props) {
   const [pitch, setPitch] = useState<Pitch | null>(initialPitch);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isStarred, setIsStarred] = useState(initialStarred);
+
+  const toggleStar = async () => {
+    const next = !isStarred;
+    setIsStarred(next);
+    const res = await toggleStarIdea(ideaId);
+    if (!res.success) setIsStarred(!next); // Rollback
+  };
 
   const copyForClaude = () => {
     const text = `
@@ -158,6 +170,14 @@ this is my new business idea, what do you think about it?
         <span className={`px-3 py-1 rounded-full text-xs font-bold ${COMPLEXITY_COLORS[comp] ?? 'text-stone-600 bg-stone-100'}`}>
           {COMPLEXITY_LABELS[comp] ?? comp}
         </span>
+        <div className="ml-auto">
+          <button 
+            onClick={toggleStar}
+            className={`text-2xl transition-all hover:scale-110 active:scale-90 ${isStarred ? 'text-amber-400 drop-shadow-sm' : 'text-stone-200 hover:text-stone-400'}`}
+          >
+            {isStarred ? '★' : '☆'}
+          </button>
+        </div>
       </div>
 
       {/* Title */}

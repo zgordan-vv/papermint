@@ -112,3 +112,69 @@ export async function processPapersQueue(batchSize: number = 50) {
     }
   }
 }
+
+export async function processCollisionsQueue() {
+  console.log('Initiating Cross-Domain Collision smash...');
+  
+  // Pick 15 latest high-novelty enriched papers across different domains
+  const candidates = await prisma.paper.findMany({
+    where: { 
+      processingStatus: ProcessingStatus.enriched,
+      noveltyScore: { gte: 6 } 
+    },
+    take: 15,
+    orderBy: { ingestedAt: 'desc' }
+  });
+
+  if (candidates.length < 2) {
+    console.log('Not enough high-signal papers for collision yet.');
+    return;
+  }
+
+  // Format data for prompt
+  const papersData = candidates.map(p => ({
+    id: p.id,
+    title: p.title,
+    domains: p.domains,
+    summary: p.summary
+  }));
+
+  const promptTemplate = fs.readFileSync(path.join(PROMPT_V1_DIR, 'collision.txt'), 'utf8');
+  const prompt = promptTemplate.replace('{{papers_data}}', JSON.stringify(papersData));
+
+  try {
+    const { callDeepSeek } = await import('@/lib/deepseek');
+    const res = await callDeepSeek(
+      'You are a cross-domain innovation strategist.',
+      [{ role: 'user', content: prompt }],
+      4000
+    );
+
+    const jsonRaw = res.text.trim().replace(/```json\n?|\n?```/g, '');
+    const data = JSON.parse(jsonRaw);
+
+    for (const coll of data.collisions || []) {
+      await prisma.idea.create({
+        data: {
+          concept: coll.concept,
+          problem: coll.insight,
+          ideaType: (coll.idea_type || 'saas').toLowerCase() as any,
+          targetCustomer: coll.target_customer,
+          revenueModel: coll.revenue_model,
+          complexity: (coll.complexity || 'weekend').toLowerCase() as any,
+          moat: coll.moat,
+          domains: coll.domains_combined,
+          isCollision: true,
+          papers: {
+            create: (coll.source_paper_ids || []).map((pid: string) => ({
+              paperId: pid
+            }))
+          }
+        }
+      });
+      console.log(`Collision detected: ${coll.concept}`);
+    }
+  } catch (err) {
+    console.error('Collision Smash Error:', err);
+  }
+}

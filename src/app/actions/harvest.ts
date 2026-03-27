@@ -3,7 +3,7 @@
 'use server';
 
 import { runIngestion } from '@/lib/ingestion/orchestrator';
-import { processPapersQueue } from '@/lib/enrichment/pipeline';
+import { processPapersQueue, processCollisionsQueue } from '@/lib/enrichment/pipeline';
 import prisma from '@/lib/db';
 import { ProcessingStatus } from '@prisma/client';
 
@@ -24,6 +24,15 @@ export async function triggerEnrichAction() {
     return { success: true, batchSize };
   } catch (err) {
     console.error('Enrich Action Error:', err);
+    return { success: false, error: String(err) };
+  }
+}
+export async function triggerCollisionAction() {
+  try {
+    await processCollisionsQueue();
+    return { success: true };
+  } catch (err) {
+    console.error('Collision Action Error:', err);
     return { success: false, error: String(err) };
   }
 }

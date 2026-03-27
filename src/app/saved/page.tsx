@@ -45,10 +45,12 @@ export default async function SavedPage() {
               {columns[col].map((idea) => (
                 <div key={idea.id} className="cursor-grab active:cursor-grabbing">
                   <IdeaBrief 
+                    id={idea.id}
                     concept={idea.concept}
                     type={idea.ideaType}
                     complexity={idea.complexity || 'weekend'}
                     target={idea.targetCustomer || 'Market'}
+                    isStarred={idea.starred}
                   />
                 </div>
               ))}

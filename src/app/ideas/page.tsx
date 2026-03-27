@@ -41,10 +41,12 @@ export default async function IdeasPage() {
         {ideas.map((idea) => (
           <div key={idea.id} className="flex flex-col">
             <IdeaBrief 
+              id={idea.id}
               concept={idea.concept}
               type={idea.ideaType}
               complexity={idea.complexity || Complexity.weekend}
               target={idea.targetCustomer || 'Generic Market'}
+              isStarred={idea.starred}
             />
             <p className="mt-2 text-[10px] text-stone-300 font-bold uppercase tracking-wider px-1">
               Derived from: {idea.papers[0]?.paper.title || 'Unknown Source'}

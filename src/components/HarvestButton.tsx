@@ -3,10 +3,10 @@
 'use client';
 
 import { useState } from 'react';
-import { triggerHarvestAction, triggerEnrichAction, retryFailedAction } from '@/app/actions/harvest';
+import { triggerHarvestAction, triggerEnrichAction, retryFailedAction, triggerCollisionAction } from '@/app/actions/harvest';
 
 export function HarvestButton() {
-  const [status, setStatus] = useState<'idle' | 'harvesting' | 'enriching' | 'done' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'harvesting' | 'enriching' | 'colliding' | 'done' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
   const [fetchNew, setFetchNew] = useState(false);
 
@@ -31,6 +31,20 @@ export function HarvestButton() {
     }
   };
 
+  const startCollisions = async () => {
+    setStatus('colliding');
+    setError(null);
+    try {
+      const res = await triggerCollisionAction();
+      if (!res.success) throw new Error(res.error || 'Collision failed');
+      setStatus('done');
+      window.location.reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unknown error');
+      setStatus('error');
+    }
+  };
+
   const retryErrors = async () => {
     try {
       const res = await retryFailedAction();
@@ -40,7 +54,7 @@ export function HarvestButton() {
     }
   };
 
-  const isProcessing = status === 'harvesting' || status === 'enriching';
+  const isProcessing = status === 'harvesting' || status === 'enriching' || status === 'colliding';
 
   return (
     <div className="flex flex-col items-end gap-3">
@@ -72,6 +86,18 @@ export function HarvestButton() {
           )}
 
           <button 
+            onClick={startCollisions}
+            disabled={isProcessing}
+            className={`px-4 py-2 rounded-full text-[10px] font-bold uppercase tracking-widest border transition-all ${
+              isProcessing
+                ? 'bg-stone-50 text-stone-300 border-stone-100'
+                : 'bg-white text-stone-500 border-stone-200 hover:border-amber-400 hover:text-amber-600'
+            }`}
+          >
+            {status === 'colliding' ? 'Smashing...' : 'Smash Intersections'}
+          </button>
+
+          <button 
             onClick={startPipeline}
             disabled={isProcessing}
             className={`px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all duration-300 min-w-[130px] ${
@@ -82,6 +108,7 @@ export function HarvestButton() {
           >
             {status === 'harvesting' && 'Fetching...'}
             {status === 'enriching' && 'Thinking...'}
+            {status === 'colliding' && 'Waiting...'}
             {status === 'idle' && (fetchNew ? 'Harvest & Think' : 'Run AI Thinking')}
             {status === 'done' && 'Done!'}
             {status === 'error' && 'Failed'}
