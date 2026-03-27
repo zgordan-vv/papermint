@@ -75,6 +75,7 @@ export function PaperCard({ paper }: PaperCardProps) {
           {paper.ideas.map((idea: any) => (
             <IdeaBrief 
               key={idea.id} 
+              id={idea.id}
               concept={idea.concept}
               type={idea.ideaType}
               complexity={idea.complexity}

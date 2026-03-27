@@ -8,7 +8,7 @@ export const OA_DOMAIN_SEARCHES: Record<string, string> = {
   ai: 'machine learning OR artificial intelligence OR deep learning OR large language model',
   marketing: 'consumer behavior OR digital marketing OR brand strategy OR advertising',
   sociology: 'social network OR collective behavior OR inequality OR cultural dynamics',
-  futurology: 'technology forecasting OR future of work OR emerging technology OR scenario planning',
+  futurology: 'future studies OR technology forecasting OR future of work OR emerging technology OR scenario planning OR future science',
 };
 
 export interface OAWork {

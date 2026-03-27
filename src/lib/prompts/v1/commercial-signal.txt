@@ -4,10 +4,10 @@ Given this paper and its plain-language summary, analyze the commercial potentia
 
 {
   "problem": "What real-world problem does this research address?",
-  "who_pays": "Who would pay to have this problem solved?",
-  "current_solutions": "What solutions exist today in this space?",
-  "novelty_score": 3,
-  "novelty_rationale": "Why this score (1-5, where 5 = completely new insight with no commercial equivalent)"
+  "whoPays": "Who would pay to have this problem solved?",
+  "currentSolutions": "What solutions exist today in this space?",
+  "noveltyScore": 3,
+  "noveltyRationale": "Why this score (1-5, where 5 = completely new insight with no commercial equivalent)"
 }
 
 Paper title: {{title}}

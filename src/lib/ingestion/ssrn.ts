@@ -14,7 +14,12 @@ export const SSRN_FEEDS: Record<string, string[]> = {
   ],
 };
 
-const parser = new Parser();
+const parser = new Parser({
+  headers: {
+    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
+    'Accept': 'application/rss+xml, application/xml, text/xml, */*'
+  }
+});
 
 export async function fetchSSRNPapers(domain: string): Promise<any[]> {
   const feeds = SSRN_FEEDS[domain] || [];
@@ -42,6 +47,13 @@ export async function fetchSSRNPapers(domain: string): Promise<any[]> {
 }
 
 function extractSSRNId(url: string): string {
-  const match = url.match(/abstract_id=(\d+)/);
-  return match ? match[1] : url;
+  // Support both abstract_id= and abstract= patterns
+  const match = url.match(/abstract(?:_id)?=(\d+)/);
+  if (match) return match[1];
+  
+  // Also support direct ID in URL patterns
+  const directMatch = url.match(/\/(\d{6,8})(?:\/|$)/);
+  if (directMatch) return directMatch[1];
+  
+  return url;
 }

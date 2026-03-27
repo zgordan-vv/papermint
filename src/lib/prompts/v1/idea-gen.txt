@@ -8,9 +8,10 @@ Respond ONLY with valid JSON (no markdown, no backticks):
   "ideas": [
     {
       "concept": "One-line description of the business idea",
-      "idea_type": "saas|api|consulting|content|marketplace|tool",
-      "target_customer": "Specific customer segment",
-      "revenue_model": "How this makes money",
+      "problem": "One-line specific pain point or gap found in the research",
+      "ideaType": "saas|api|consulting|content|marketplace|tool",
+      "targetCustomer": "Specific customer segment",
+      "revenueModel": "How this makes money",
       "complexity": "weekend|month|quarter",
       "moat": "What makes this defensible"
     }

@@ -6,18 +6,18 @@ export type { Source, Domain, ProcessingStatus, IdeaType, Complexity, KanbanColu
 
 export interface CommercialSignal {
   problem: string;
-  who_pays: string;
-  current_solutions: string;
-  novelty_score: number;
-  novelty_rationale: string;
+  whoPays: string;
+  currentSolutions: string;
+  noveltyScore: number;
+  noveltyRationale: string;
 }
 
 export interface IdeaGenerationOutput {
   ideas: {
     concept: string;
-    idea_type: IdeaType;
-    target_customer: string;
-    revenue_model: string;
+    ideaType: IdeaType;
+    targetCustomer: string;
+    revenueModel: string;
     complexity: Complexity;
     moat: string;
   }[];
@@ -26,12 +26,12 @@ export interface IdeaGenerationOutput {
 export interface CollisionOutput {
   collisions: {
     concept: string;
-    idea_type: IdeaType;
-    source_paper_ids: string[];
-    domains_combined: Domain[];
+    ideaType: IdeaType;
+    sourcePaperIds: string[];
+    domainsCombined: Domain[];
     insight: string;
-    target_customer: string;
-    revenue_model: string;
+    targetCustomer: string;
+    revenueModel: string;
     complexity: Complexity;
     moat: string;
   }[];

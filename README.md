@@ -19,7 +19,7 @@ Set the following variables in your Vercel project settings:
 - `ANTHROPIC_API_KEY`: Your sk-ant key.
 - `DATABASE_URL`: The pooler connection string from Supabase.
 - `DIRECT_URL`: The direct connection string for Prisma migrations.
-- `CRON_SECRET`: Set this to `papermint_harvest_secret_2026` (as configured in the API routes).
+- `CRON_SECRET`: A secure random string to authorize automated runs.
 
 ### 3. Finalize Deployment
 Once deployed, Vercel will automatically detect the `vercel.json` file and schedule your Daily Paper Harvesting and AI Enrichment jobs.

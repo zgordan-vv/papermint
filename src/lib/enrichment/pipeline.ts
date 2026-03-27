@@ -1,107 +1,116 @@
 // src/lib/enrichment/pipeline.ts
 
+import prisma from '@/lib/db';
+import { ProcessingStatus, Prisma } from '@prisma/client';
+import { analyzePaperWithClaude } from '@/lib/claude';
 import fs from 'fs';
 import path from 'path';
-import prisma from '@/lib/db';
-import { callClaude } from '@/lib/claude';
-import { ProcessingStatus, CommercialSignal, IdeaGenerationOutput } from '@/types';
 
 const PROMPT_V1_DIR = path.join(process.cwd(), 'src/lib/prompts/v1');
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-3-haiku-20240307';
+
+// CACHED PROMPTS
+const PROMPT_CACHE = new Map<string, string>();
 
 function getPrompt(name: string): string {
-  return fs.readFileSync(path.join(PROMPT_V1_DIR, `${name}.txt`), 'utf8');
+  if (PROMPT_CACHE.has(name)) return PROMPT_CACHE.get(name)!;
+  
+  const content = fs.readFileSync(path.join(PROMPT_V1_DIR, `${name}.txt`), 'utf8');
+  PROMPT_CACHE.set(name, content);
+  return content;
 }
 
-export async function processPapersQueue(limit: number = 10) {
-  const pendingPapers = await prisma.paper.findMany({
-    where: { processingStatus: ProcessingStatus.pending },
-    take: limit,
+export async function processPapersQueue(batchSize: number = 50) {
+  const DAILY_CAP = 100;
+
+  // Count how many papers were enriched today (UTC midnight)
+  const todayMidnight = new Date();
+  todayMidnight.setUTCHours(0, 0, 0, 0);
+  const enrichedToday = await prisma.paper.count({
+    where: {
+      processingStatus: ProcessingStatus.enriched,
+      enrichedAt: { gte: todayMidnight },
+    },
   });
 
-  console.log(`Found ${pendingPapers.length} pending papers for enrichment.`);
+  const remaining = DAILY_CAP - enrichedToday;
+  if (remaining <= 0) {
+    console.log(`Daily enrichment cap (${DAILY_CAP}) reached. Enriched today: ${enrichedToday}.`);
+    return;
+  }
 
-  for (const paper of pendingPapers) {
+  const actualBatch = Math.min(batchSize, remaining);
+
+  const papers = await prisma.paper.findMany({
+    where: { processingStatus: ProcessingStatus.pending },
+    take: actualBatch,
+    orderBy: { publishedAt: 'desc' },
+  });
+
+  if (papers.length === 0) return;
+
+  // Mark all as enriching first
+  await prisma.paper.updateMany({
+    where: { id: { in: papers.map(p => p.id) } },
+    data: { processingStatus: ProcessingStatus.enriching },
+  });
+
+  for (const paper of papers) {
     try {
-      await prisma.paper.update({
-        where: { id: paper.id },
-        data: { processingStatus: ProcessingStatus.enriching },
-      });
-
-      console.log(`Enriching paper: ${paper.title}`);
-
-      // Stage 1: Summarize
-      const summarizePrompt = getPrompt('summarize')
-        .replace('{{title}}', paper.title)
-        .replace('{{abstract}}', paper.abstract || '');
+      console.log(`Processing paper: ${paper.title}...`);
       
-      const { text: summary } = await callClaude('You are a helpful assistant.', [
-        { role: 'user', content: summarizePrompt },
-      ]);
+      const summarizePrompt = getPrompt('summarize');
+      const commercialSignalPrompt = getPrompt('commercial-signal');
+      const ideaGenPrompt = getPrompt('idea-gen');
 
-      // Stage 2: Commercial Signal
-      const signalPrompt = getPrompt('commercial-signal')
-        .replace('{{title}}', paper.title)
-        .replace('{{summary}}', summary)
-        .replace('{{abstract}}', paper.abstract || '');
+      const result = await analyzePaperWithClaude(
+        paper.title,
+        paper.abstract || '',
+        summarizePrompt,
+        commercialSignalPrompt,
+        ideaGenPrompt
+      );
 
-      const { text: signalJson } = await callClaude('You are a helpful assistant.', [
-        { role: 'user', content: signalPrompt },
-      ]);
-      
-      const commercialSignal: CommercialSignal = JSON.parse(signalJson.trim().replace(/```json\n?|\n?```/g, ''));
-
-      // Stage 3: Idea Generation
-      const ideaPrompt = getPrompt('idea-gen')
-        .replace('{{title}}', paper.title)
-        .replace('{{summary}}', summary)
-        .replace('{{commercial_signal}}', JSON.stringify(commercialSignal))
-        .replace('{{domains}}', paper.domains.join(', '));
-
-      const { text: ideasJson } = await callClaude('You are a helpful assistant.', [
-        { role: 'user', content: ideaPrompt },
-      ]);
-
-      const ideasOutput: IdeaGenerationOutput = JSON.parse(ideasJson.trim().replace(/```json\n?|\n?```/g, ''));
-
-      // Store results
-      await prisma.$transaction([
-        prisma.paper.update({
+      // Save enrichment results
+      await prisma.$transaction(async (tx) => {
+        // 1. Update Paper with summary and novelty
+        await tx.paper.update({
           where: { id: paper.id },
           data: {
-            summary,
-            commercialSignal: commercialSignal as any,
-            noveltyScore: commercialSignal.novelty_score,
+            summary: result.summary,
+            noveltyScore: result.commercialSignal.noveltyScore,
             processingStatus: ProcessingStatus.enriched,
             enrichedAt: new Date(),
           },
-        }),
-        ...ideasOutput.ideas.map(idea => 
-          prisma.idea.create({
+        });
+
+        // 2. Create Ideas and associate with Paper
+        for (const ideaData of result.ideas) {
+          await tx.idea.create({
             data: {
-              concept: idea.concept,
-              ideaType: idea.idea_type,
-              targetCustomer: idea.target_customer,
-              revenueModel: idea.revenue_model,
-              complexity: idea.complexity,
-              moat: idea.moat,
+              concept: ideaData.concept,
+              problem: ideaData.problem,
+              ideaType: ideaData.ideaType,
+              targetCustomer: ideaData.targetCustomer,
+              revenueModel: ideaData.revenueModel,
+              complexity: ideaData.complexity,
+              moat: ideaData.moat,
               domains: paper.domains,
               papers: {
                 create: { paperId: paper.id }
               }
-            }
-          })
-        )
-      ]);
+            },
+          });
+        }
+      });
 
-      console.log(`Successfully enriched paper: ${paper.title}`);
+      console.log(`Successfully enriched: ${paper.title}`);
     } catch (err) {
-      console.error(`Error enriching paper ${paper.id}:`, err);
+      console.error(`Failed to enrich paper [${paper.id}]:`, err);
+      // Mark as failed so it doesn't get stuck in 'enriching' status forever
       await prisma.paper.update({
         where: { id: paper.id },
-        data: {
-          processingStatus: ProcessingStatus.failed,
-          processingError: err instanceof Error ? err.message : String(err),
-        },
+        data: { processingStatus: ProcessingStatus.failed },
       });
     }
   }

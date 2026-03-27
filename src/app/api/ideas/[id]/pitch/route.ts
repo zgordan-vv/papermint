@@ -1,0 +1,58 @@
+// src/app/api/ideas/[id]/pitch/route.ts
+
+import { NextRequest, NextResponse } from 'next/server';
+import prisma from '@/lib/db';
+import { callClaude } from '@/lib/claude';
+import fs from 'fs';
+import path from 'path';
+
+export async function GET(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const refresh = req.nextUrl.searchParams.get('refresh') === '1';
+
+  const idea = await prisma.idea.findUnique({ where: { id } });
+  if (!idea) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+  // Return cached pitch unless refresh is requested
+  if (idea.pitch && !refresh) {
+    return NextResponse.json(idea.pitch);
+  }
+
+  // Fetch source paper for context
+  const paperLink = await prisma.ideaPaper.findFirst({ where: { ideaId: id } });
+  const paper = paperLink
+    ? await prisma.paper.findUnique({ where: { id: paperLink.paperId } })
+    : null;
+
+  const promptPath = path.join(process.cwd(), 'src/lib/prompts/v1/pitch.txt');
+  const prompt = fs.readFileSync(promptPath, 'utf-8')
+    .replace('{{concept}}', idea.concept)
+    .replace('{{ideaType}}', idea.ideaType)
+    .replace('{{targetCustomer}}', idea.targetCustomer ?? '')
+    .replace('{{revenueModel}}', idea.revenueModel ?? '')
+    .replace('{{moat}}', idea.moat ?? '')
+    .replace('{{summary}}', paper?.summary ?? 'No source paper summary available.');
+
+  const res = await callClaude(
+    'You are a startup pitch coach. Generate investor pitches from research-based business ideas.',
+    [{ role: 'user', content: prompt }],
+    1500
+  );
+
+  const json = res.text.trim().replace(/```json\n?|\n?```/g, '');
+  const pitch = JSON.parse(json);
+
+  // Persist to DB
+  await prisma.idea.update({
+    where: { id },
+    data: {
+      pitch,
+      pitchedAt: new Date(),
+    },
+  });
+
+  return NextResponse.json(pitch);
+}

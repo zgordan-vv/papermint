@@ -84,6 +84,7 @@ model Paper {
 model Idea {
   id              String       @id @default(uuid())
   concept         String
+  problem         String?      @db.Text
   ideaType        IdeaType     @map("idea_type")
   targetCustomer  String?      @map("target_customer")
   revenueModel    String?      @map("revenue_model")
@@ -95,6 +96,8 @@ model Idea {
   notes           String?      @db.Text
   kanbanColumn    KanbanColumn? @map("kanban_column")
   promptVersion   String?      @map("prompt_version")
+  pitch           Json?        // Generated VC pitch, cached after first generation
+  pitchedAt       DateTime?    @map("pitched_at")
   createdAt       DateTime     @default(now()) @map("created_at")
 
   papers          IdeaPaper[]
@@ -119,8 +122,8 @@ model IdeaPaper {
 }
 
 model IngestionCursor {
-  id        String   @id
-  source    Source
+  id        String   @id @default(uuid())
+  source    Source   @unique
   cursor    String   // Last timestamp, page token, or offset
   updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
 

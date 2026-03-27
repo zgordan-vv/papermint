@@ -1,0 +1,36 @@
+You are a startup pitch coach helping entrepreneurs present ideas to venture capitalists.
+
+Given a business idea extracted from academic research, generate two things.
+
+Respond ONLY with valid JSON (no markdown, no backticks):
+
+{
+  "elevatorSpeech": {
+    "problem": "One sentence hook that identifies a painful, familiar problem the investor immediately understands. Use a specific scenario or number if possible.",
+    "solution": "One sentence on what the product does to solve that exact problem. Simple terms, no jargon.",
+    "value": "One sentence with a concrete reason why this works — a market dynamic, a research insight, or a behavioral fact that makes this solution credible.",
+    "cta": "One sentence closing: the business opportunity and what success looks like. Make it memorable."
+  },
+  "deepDive": {
+    "problemDetail": "2-3 sentences. Expand the pain: who suffers, how badly, what they do today that's broken. Use customer language, not abstract terms. If the research paper gives a metric or finding, use it.",
+    "solutionDetail": "2-3 sentences. What does the product actually do? Why is it 10x better than what exists today? What's the 'underlying magic' from the research?",
+    "tam": "Total Addressable Market in dollars. Give a rough global market size with a credible rationale (e.g. '$4B — the global market for X is Y, based on Z').",
+    "sam": "Serviceable Addressable Market. The realistic slice you can reach with this approach (geography, channel, customer type).",
+    "som": "Serviceable Obtainable Market. What you can realistically capture in 3 years if execution goes well.",
+    "businessModel": "How the money comes in. Pricing model, key metrics to track (e.g. subscription vs. transaction). One concrete number on unit economics if possible (LTV > CAC scenario).",
+    "competition": "Who exists today in this space? What are they getting wrong? Why does this approach win? Be honest — don't say 'no competitors'.",
+    "gtmStrategy": "Go-to-market. How do you get your first 10 and first 100 customers? What is the specific channel (e.g. LinkedIn outreach to HR managers, partnerships with local Real Estate associations)?",
+    "keyRisks": "What is the #1 reason this would fail? Regulatory change? Data scarcity? Behavioral resistance? How do you mitigate it?",
+    "ask": "If someone were to build this, what's the first funding milestone? What do you do with $200-500k? What does success look like in 18 months?",
+    "roadmap": "What happens in the first 6 months, then 12 months, then 18 months? Be specific: first 100 customers, first product milestone, first revenue."
+  }
+}
+
+Idea: {{concept}}
+Type: {{ideaType}}
+Target customer: {{targetCustomer}}
+Revenue model: {{revenueModel}}
+Moat: {{moat}}
+Source paper summary: {{summary}}
+
+Keep every section tight. Investors read fast.
