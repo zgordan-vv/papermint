@@ -170,20 +170,27 @@ this is my new business idea, what do you think about it?
         <span className={`px-3 py-1 rounded-full text-xs font-bold ${COMPLEXITY_COLORS[comp] ?? 'text-stone-600 bg-stone-100'}`}>
           {COMPLEXITY_LABELS[comp] ?? comp}
         </span>
-        <div className="ml-auto">
-          <button 
-            onClick={toggleStar}
-            className={`text-2xl transition-all hover:scale-110 active:scale-90 ${isStarred ? 'text-amber-400 drop-shadow-sm' : 'text-stone-200 hover:text-stone-400'}`}
-          >
-            {isStarred ? '★' : '☆'}
-          </button>
-        </div>
       </div>
 
-      {/* Title */}
-      <h1 className="text-4xl font-black font-serif text-stone-900 leading-tight mb-8">
-        {concept}
-      </h1>
+      {/* Header with Title and Pin */}
+      <div className="flex items-start justify-between gap-6 mb-8 group">
+        <h1 className="text-4xl font-black font-serif text-stone-900 leading-tight">
+          {concept}
+        </h1>
+        <button 
+          onClick={toggleStar}
+          className={`shrink-0 flex items-center gap-2 px-4 py-2 rounded-full border transition-all active:scale-95 ${
+            isStarred 
+              ? 'bg-amber-50 border-amber-200 text-amber-600 shadow-sm' 
+              : 'bg-white border-stone-200 text-stone-400 hover:border-amber-300 hover:text-amber-500 hover:shadow-md'
+          }`}
+        >
+          <span className="text-xl leading-none">{isStarred ? '★' : '☆'}</span>
+          <span className="text-[10px] font-black uppercase tracking-widest">
+            {isStarred ? 'Saved to Sandbox' : 'Pin to Sandbox'}
+          </span>
+        </button>
+      </div>
 
       {/* Elevator speech — assembled from DB fields OR refined pitch if available */}
       <div className="bg-stone-900 rounded-2xl p-8 mb-8 text-white space-y-5 relative">
@@ -250,7 +257,7 @@ this is my new business idea, what do you think about it?
           <div className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: '0ms' }} />
           <div className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: '150ms' }} />
           <div className="w-2 h-2 rounded-full bg-indigo-400 animate-bounce" style={{ animationDelay: '300ms' }} />
-          <span className="text-sm font-medium ml-2">Claude is writing the pitch…</span>
+          <span className="text-sm font-medium ml-2">AI is writing the pitch…</span>
         </div>
       )}
 
@@ -272,7 +279,7 @@ this is my new business idea, what do you think about it?
                   : 'bg-indigo-50 border-indigo-100 text-indigo-600 hover:bg-indigo-100 hover:border-indigo-200'
               }`}
             >
-              {copied ? '✓ Copied!' : '📋 Copy Intel for Claude'}
+              {copied ? '✓ Copied!' : '📋 Copy Intel to LLM'}
             </button>
           </div>
 
