@@ -94,6 +94,8 @@ export function IdeaPitchExpander({ ideaId, concept, targetCustomer, revenueMode
 
   const copyForClaude = () => {
     const text = `
+this is my new business idea, what do you think about it?
+
 # 🚀 IDEA: ${concept}
 **Type:** ${ideaType} | **Complexity:** ${complexity}
 
@@ -167,21 +169,13 @@ export function IdeaPitchExpander({ ideaId, concept, targetCustomer, revenueMode
       <div className="bg-stone-900 rounded-2xl p-8 mb-8 text-white space-y-5 relative">
         <div className="flex items-center justify-between mb-2">
           <p className="text-[10px] font-black text-stone-500 uppercase tracking-widest">Elevator Pitch</p>
-          <div className="flex items-center gap-4">
-            <button
-              onClick={copyForClaude}
-              className={`text-xs font-bold transition-all flex items-center gap-1.5 ${copied ? 'text-emerald-400' : 'text-stone-300 hover:text-white'}`}
-            >
-              {copied ? '✓ Copied' : '📋 Copy for Claude'}
-            </button>
-            <button
-              onClick={() => fetchPitch(true)}
-              disabled={loading}
-              className="text-xs font-bold text-stone-300 hover:text-indigo-400 transition-colors disabled:opacity-40 flex items-center gap-1.5"
-            >
-              ↺ {loading ? 'Thinking...' : 'Regenerate'}
-            </button>
-          </div>
+          <button
+            onClick={() => fetchPitch(true)}
+            disabled={loading}
+            className="text-xs font-bold text-stone-300 hover:text-indigo-400 transition-colors disabled:opacity-40 flex items-center gap-1.5"
+          >
+            ↺ {loading ? 'Thinking...' : 'Regenerate'}
+          </button>
         </div>
 
         {/* Problem */}
@@ -248,9 +242,18 @@ export function IdeaPitchExpander({ ideaId, concept, targetCustomer, revenueMode
         <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
 
           {/* Header row */}
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between mb-2">
             <p className="text-[10px] font-black text-stone-400 uppercase tracking-widest">Deep Dive Report</p>
-            {/* The regenerate button at the top handles both sections now */}
+            <button
+              onClick={copyForClaude}
+              className={`px-4 py-1.5 rounded-lg text-xs font-bold border-2 transition-all flex items-center gap-2 ${
+                copied 
+                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm' 
+                  : 'bg-indigo-50 border-indigo-100 text-indigo-600 hover:bg-indigo-100 hover:border-indigo-200'
+              }`}
+            >
+              {copied ? '✓ Copied!' : '📋 Copy Intel for Claude'}
+            </button>
           </div>
 
           {/* Problem + Solution — redundant now it's at the top? Let's keep it as part of the Deep Dive report layout but maybe style it as 'Executive Summary' */}

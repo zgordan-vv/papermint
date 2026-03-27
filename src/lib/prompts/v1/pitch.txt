@@ -17,12 +17,12 @@ Respond ONLY with valid JSON (no markdown, no backticks):
     "tam": "Total Addressable Market in dollars. Give a rough global market size with a credible rationale (e.g. '$4B — the global market for X is Y, based on Z').",
     "sam": "Serviceable Addressable Market. The realistic slice you can reach with this approach (geography, channel, customer type).",
     "som": "Serviceable Obtainable Market. What you can realistically capture in 3 years if execution goes well.",
-    "businessModel": "How the money comes in. Pricing model, key metrics to track (e.g. subscription vs. transaction). One concrete number on unit economics if possible (LTV > CAC scenario).",
-    "competition": "Who exists today in this space? What are they getting wrong? Why does this approach win? Be honest — don't say 'no competitors'.",
-    "gtmStrategy": "Go-to-market. How do you get your first 10 and first 100 customers? What is the specific channel (e.g. LinkedIn outreach to HR managers, partnerships with local Real Estate associations)?",
-    "keyRisks": "What is the #1 reason this would fail? Regulatory change? Data scarcity? Behavioral resistance? How do you mitigate it?",
-    "ask": "If someone were to build this, what's the first funding milestone? What do you do with $200-500k? What does success look like in 18 months?",
-    "roadmap": "What happens in the first 6 months, then 12 months, then 18 months? Be specific: first 100 customers, first product milestone, first revenue."
+    "businessModel": "How exactly is value captured? NO GENERIC '3:1 LTV:CAC' TEMPLATES. Use numbers based on the target customer's current cost of life (e.g. 'Charging $500/mo to replace a $5k/mo manual auditing process documented in the paper').",
+    "competition": "Who exists today? Be honest. What specific technical inefficiency in their current models does this research exploit? Avoid 'they're slow' — use 'they use X model, but this research proves Y is move effective'.",
+    "gtmStrategy": "Go-to-market. NO 'USE LINKEDIN' FILLERS. What is the specific 'unbalanced' entry point? (e.g. 'Pitching the head of logistics at Tier 2 automotive suppliers who currently rely on the exact manual scheduling method this paper critiques').",
+    "keyRisks": "The most likely reason for failure? Regulatory? Hardware limits? If the research has an 'edge case' or 'limitation' section, find your risk there.",
+    "ask": "What is the concrete first step budget? NO GENERIC '$500k SEED' NUMBERS. If this is a 'Weekend' build, the ask might be '$10k for AWS credits and a Part-time SDR'. If it's a 'Quarter' build, it might be '$2M for a specialized lab'.",
+    "roadmap": "Sequential milestones. NO GENERIC '18-MONTH PLAN'. If the research says training takes 2 weeks, the roadmap reflects that. Be specific about the first 3 hires or the first 5 test customers."
   }
 }
 

@@ -87,48 +87,41 @@ export async function callClaude(
 }
 
 export async function analyzePaperWithClaude(
-  title: string,
-  abstract: string,
-  summarizePrompt: string,
-  commercialSignalPrompt: string,
-  ideaGenPrompt: string
+  paperTitle: string,
+  paperAbstract: string,
+  paperDomains: string[],
+  enrichPromptTemplate: string
 ) {
-  const paperText = `TITLE: ${title}\n\nABSTRACT: ${abstract}`;
+  const paperText = `TITLE: ${paperTitle}\n\nABSTRACT: ${paperAbstract}\n\nDOMAINS: ${paperDomains.join(', ')}`;
+  const prompt = enrichPromptTemplate
+    .replace('{{title}}', paperTitle)
+    .replace('{{abstract}}', paperAbstract)
+    .replace('{{domains}}', paperDomains.join(', '));
 
-  // Stage 1: Summarize
-  const summaryRes = await callClaude(summarizePrompt, [{ role: 'user', content: paperText }]);
+  // Perform a single unified call to Claude
+  const res = await callClaude(prompt, [{ role: 'user', content: paperText }], 4000);
   
-  // Stage 2: Commercial Signal
-  const signalRes = await callClaude(commercialSignalPrompt, [{ role: 'user', content: paperText }]);
-  const signalJsonRaw = signalRes.text.trim().replace(/```json\n?|\n?```/g, '');
-  const signalRaw = JSON.parse(signalJsonRaw);
-  
-  // Normalize snake_case to camelCase
-  const commercialSignal: CommercialSignal = {
-    problem: signalRaw.problem || '',
-    whoPays: signalRaw.whoPays || signalRaw.who_pays || '',
-    currentSolutions: signalRaw.currentSolutions || signalRaw.current_solutions || '',
-    noveltyScore: signalRaw.noveltyScore || signalRaw.novelty_score || 0,
-    noveltyRationale: signalRaw.noveltyRationale || signalRaw.novelty_rationale || '',
-  };
-
-  // Stage 3: Idea Generation
-  const ideaRes = await callClaude(ideaGenPrompt, [{ role: 'user', content: `${paperText}\n\nCOMMERCIAL SIGNAL: ${signalRes.text}` }]);
-  const ideaJsonRaw = ideaRes.text.trim().replace(/```json\n?|\n?```/g, '');
-  const ideaRaw = JSON.parse(ideaJsonRaw);
-  
-  const ideas = (ideaRaw.ideas || []).map((i: any) => ({
-    concept: i.concept || '',
-    ideaType: (i.ideaType || i.idea_type || 'saas').toLowerCase() as any,
-    targetCustomer: i.targetCustomer || i.target_customer || '',
-    revenueModel: i.revenueModel || i.revenue_model || '',
-    complexity: (i.complexity || 'weekend').toLowerCase() as any,
-    moat: i.moat || '',
-  }));
+  // Clean JSON response
+  const jsonRaw = res.text.trim().replace(/```json\n?|\n?```/g, '');
+  const data = JSON.parse(jsonRaw);
 
   return {
-    summary: summaryRes.text,
-    commercialSignal,
-    ideas
+    summary: data.summary || '',
+    commercialSignal: {
+      problem: data.commercialSignal?.problem || '',
+      whoPays: data.commercialSignal?.whoPays || '',
+      currentSolutions: data.commercialSignal?.currentSolutions || '',
+      noveltyScore: data.commercialSignal?.noveltyScore || 0,
+      noveltyRationale: data.commercialSignal?.noveltyRationale || '',
+    },
+    ideas: (data.ideas || []).map((idea: any) => ({
+      concept: idea.concept || '',
+      problem: idea.problem || '',
+      ideaType: (idea.ideaType || 'saas').toLowerCase() as any,
+      targetCustomer: idea.targetCustomer || '',
+      revenueModel: idea.revenueModel || '',
+      complexity: (idea.complexity || 'weekend').toLowerCase() as any,
+      moat: idea.moat || '',
+    })),
   };
 }

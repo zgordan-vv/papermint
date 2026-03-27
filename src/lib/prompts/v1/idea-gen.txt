@@ -24,8 +24,11 @@ Commercial signal: {{commercial_signal}}
 Domains: {{domains}}
 
 Rules:
-- Be specific. "AI tool for businesses" is too vague. "Chrome extension that detects pricing manipulation on e-commerce sites using the deception patterns from this research" is specific enough.
-- Weekend = a solo developer could build an MVP in 2-3 days
-- Month = needs proper infrastructure, maybe a small team
-- Quarter = requires significant data, partnerships, or regulatory work
-- Every idea needs a real moat — "first mover" is not a moat.
+- NO GENERIC TEMPLATES. Avoid "marketplace for X" or "Uber for Y" unless the research explicitly justifies it.
+- NO VAGUE TERMS. "AI tool for businesses" is an automatic fail. "SDK that implements Theorem 2.4 from this paper on real-time video streams to reduce bandwidth by 30%" is better.
+- USE DATA FROM PAPER. If the paper mentions a metric (e.g., "75% of users fail at X"), the idea must solve for that specific 75%.
+- WHY THIS PAPER? Every idea must answer: "What is the ONE insight in this research that makes this business possible today which wasn't possible last week?"
+- Weekend = MVP in 2-3 days (no full infra).
+- Month = Small team, production-ready core.
+- Quarter = Regulatory, complex data, or massive partnerships.
+- NO WEAK MOATS. "First mover" and "AI for X" are not moats. "Proprietary implementation of the specific optimization in figure 4" is a moat.

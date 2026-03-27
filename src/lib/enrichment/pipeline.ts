@@ -59,16 +59,13 @@ export async function processPapersQueue(batchSize: number = 50) {
     try {
       console.log(`Processing paper: ${paper.title}...`);
       
-      const summarizePrompt = getPrompt('summarize');
-      const commercialSignalPrompt = getPrompt('commercial-signal');
-      const ideaGenPrompt = getPrompt('idea-gen');
+      const enrichPrompt = getPrompt('enrich');
 
       const result = await analyzePaperWithClaude(
         paper.title,
         paper.abstract || '',
-        summarizePrompt,
-        commercialSignalPrompt,
-        ideaGenPrompt
+        paper.domains,
+        enrichPrompt
       );
 
       // Save enrichment results
