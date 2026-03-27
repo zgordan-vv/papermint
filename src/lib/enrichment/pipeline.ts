@@ -2,7 +2,7 @@
 
 import prisma from '@/lib/db';
 import { ProcessingStatus, Prisma } from '@prisma/client';
-import { analyzePaperWithClaude } from '@/lib/claude';
+import { analyzePaperWithDeepSeek } from '@/lib/deepseek';
 import fs from 'fs';
 import path from 'path';
 
@@ -61,7 +61,7 @@ export async function processPapersQueue(batchSize: number = 50) {
       
       const enrichPrompt = getPrompt('enrich');
 
-      const result = await analyzePaperWithClaude(
+      const result = await analyzePaperWithDeepSeek(
         paper.title,
         paper.abstract || '',
         paper.domains,
