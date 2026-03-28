@@ -3,6 +3,7 @@
 import prisma from '@/lib/db';
 import { ProcessingStatus, Prisma } from '@prisma/client';
 import { analyzePaperWithDeepSeek } from '@/lib/deepseek';
+import { generateEmbedding } from '@/lib/embeddings';
 import fs from 'fs';
 import path from 'path';
 
@@ -83,7 +84,11 @@ export async function processPapersQueue(batchSize: number = 50) {
 
         // 2. Create Ideas and associate with Paper
         for (const ideaData of result.ideas) {
-          await tx.idea.create({
+          // Generate embedding for the idea (concept + problem)
+          const textToEmbed = `${ideaData.concept}. ${ideaData.problem}`.slice(0, 1000);
+          const embedding = await generateEmbedding(textToEmbed).catch(() => null);
+
+          const idea = await tx.idea.create({
             data: {
               concept: ideaData.concept,
               problem: ideaData.problem,
@@ -98,6 +103,15 @@ export async function processPapersQueue(batchSize: number = 50) {
               }
             },
           });
+
+          // Generate and save embedding separately using Raw SQL for pgvector
+          if (embedding) {
+            await tx.$executeRawUnsafe(
+              `UPDATE ideas SET embedding = $1::vector WHERE id = $2`,
+              `[${embedding.join(',')}]`,
+              idea.id
+            );
+          }
         }
       });
 
@@ -154,7 +168,11 @@ export async function processCollisionsQueue() {
     const data = JSON.parse(jsonRaw);
 
     for (const coll of data.collisions || []) {
-      await prisma.idea.create({
+      // Generate embedding for collision
+      const textToEmbed = `${coll.concept}. ${coll.insight}`.slice(0, 1000);
+      const embedding = await generateEmbedding(textToEmbed).catch(() => null);
+
+      const idea = await prisma.idea.create({
         data: {
           concept: coll.concept,
           problem: coll.insight,
@@ -172,6 +190,14 @@ export async function processCollisionsQueue() {
           }
         }
       });
+
+      if (embedding) {
+        await prisma.$executeRawUnsafe(
+          `UPDATE ideas SET embedding = $1::vector WHERE id = $2`,
+          `[${embedding.join(',')}]`,
+          idea.id
+        );
+      }
       console.log(`Collision detected: ${coll.concept}`);
     }
   } catch (err) {

@@ -1,0 +1,32 @@
+// src/lib/embeddings.ts
+
+import { pipeline, env } from '@xenova/transformers';
+
+// Configure environment to avoid downloading models on every call
+// These will be cached in the .cache directory
+env.allowLocalModels = false;
+env.cacheDir = './.cache/transformers';
+
+let model: any = null;
+
+async function getModel() {
+  if (model) return model;
+  
+  // We use the lightweight all-MiniLM-L6-v2 (384 dimensions)
+  // It's ~22MB and very fast for CPU inference
+  model = await pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
+  return model;
+}
+
+export async function generateEmbedding(text: string): Promise<number[]> {
+  const extractor = await getModel();
+  
+  // Clean text and generate features
+  const output = await extractor(text, {
+    pooling: 'mean',
+    normalize: true,
+  });
+  
+  // Convert Tensor to array of numbers
+  return Array.from(output.data) as number[];
+}

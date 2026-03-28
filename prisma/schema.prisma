@@ -99,6 +99,7 @@ model Idea {
   pitch           Json?        // Generated VC pitch, cached after first generation
   pitchedAt       DateTime?    @map("pitched_at")
   viewedAt        DateTime?    @map("viewed_at")
+  embedding       Unsupported("vector(384)")?
   createdAt       DateTime     @default(now()) @map("created_at")
 
   papers          IdeaPaper[]
