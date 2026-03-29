@@ -9,19 +9,38 @@ export const dynamic = 'force-dynamic';
 
 const PAGE_SIZE = 20;
 
-async function getPapers(page: number, onlyEnriched: boolean) {
+async function getPapers(page: number, onlyEnriched: boolean, sort: string = 'db_newest') {
   const skip = (page - 1) * PAGE_SIZE;
   const where = onlyEnriched ? { processingStatus: ProcessingStatus.enriched } : {};
+  
+  let papers: any[] = [];
+  let total = 0;
 
-  const [papers, total] = await Promise.all([
-    prisma.paper.findMany({
-      where,
-      orderBy: { ingestedAt: 'desc' },
-      skip,
-      take: PAGE_SIZE,
-    }),
-    prisma.paper.count({ where }),
-  ]);
+  if (sort === 'shuffle' && onlyEnriched) {
+    // True random shuffle for serendipity mode
+    papers = await prisma.$queryRaw`
+      SELECT * FROM papers 
+      WHERE processing_status = 'enriched' 
+      ORDER BY RANDOM() 
+      LIMIT ${PAGE_SIZE} OFFSET ${skip}
+    `;
+    total = await prisma.paper.count({ where });
+  } else {
+    // Deterministic sorting
+    const orderBy: any = sort === 'paper_newest' 
+      ? { publishedAt: 'desc' } 
+      : { ingestedAt: 'desc' };
+
+    [papers, total] = await Promise.all([
+      prisma.paper.findMany({
+        where,
+        orderBy,
+        skip,
+        take: PAGE_SIZE,
+      }),
+      prisma.paper.count({ where }),
+    ]);
+  }
 
   // Fetch idea links separately to avoid Prisma Rust panic with nested
   // includes through join tables (known issue with pg driver adapter)
@@ -49,6 +68,16 @@ async function getPapers(page: number, onlyEnriched: boolean) {
   return {
     papers: papers.map((p: any) => ({
       ...p,
+      // Map DB snake_case fields back to camelCase if they came from Raw SQL
+      externalId: p.externalId || p.external_id,
+      publishedAt: p.publishedAt || p.published_at,
+      commercialSignal: p.commercialSignal || p.commercial_signal,
+      noveltyScore: p.noveltyScore || p.novelty_score,
+      processingStatus: p.processingStatus || p.processing_status,
+      processingError: p.processingError || p.processing_error,
+      promptVersion: p.promptVersion || p.prompt_version,
+      ingestedAt: p.ingestedAt || p.ingested_at,
+      enrichedAt: p.enrichedAt || p.enriched_at,
       ideas: ideasByPaperId[p.id] ?? [],
     })),
     total,
@@ -70,21 +99,23 @@ async function getStatusCounts() {
   };
 }
 
+import { SortDropdown } from '@/components/SortDropdown';
+
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; filter?: string }>;
+  searchParams: Promise<{ page?: string; filter?: string; sort?: string }>;
 }) {
-  const { page: pageParam, filter } = await searchParams;
+  const { page: pageParam, filter, sort = 'db_newest' } = await searchParams;
   const page = Math.max(1, parseInt(pageParam ?? '1', 10) || 1);
   const onlyEnriched = filter === 'enriched';
 
   const [{ papers, total, totalPages }, counts] = await Promise.all([
-    getPapers(page, onlyEnriched),
+    getPapers(page, onlyEnriched, sort),
     getStatusCounts(),
   ]);
 
-  const pageUrl = (p: number) => `/?page=${p}${onlyEnriched ? '&filter=enriched' : ''}`;
+  const pageUrl = (p: number) => `/?page=${p}${onlyEnriched ? '&filter=enriched' : ''}${sort !== 'db_newest' ? `&sort=${sort}` : ''}`;
 
   return (
     <main className="min-h-screen bg-[#fafaf8] p-6 lg:p-12 selection:bg-indigo-100 selection:text-indigo-900">
@@ -126,27 +157,31 @@ export default async function Home({
       </header>
 
       {/* Filter bar */}
-      <div className="max-w-6xl mx-auto mb-8 flex items-center gap-2">
-        <a
-          href="/?page=1"
-          className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest border transition-all ${
-            !onlyEnriched
-              ? 'bg-stone-900 text-white border-stone-900'
-              : 'bg-white text-stone-500 border-stone-200 hover:border-stone-400 hover:text-stone-700'
-          }`}
-        >
-          All Papers
-        </a>
-        <a
-          href="/?page=1&filter=enriched"
-          className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest border transition-all ${
-            onlyEnriched
-              ? 'bg-emerald-600 text-white border-emerald-600'
-              : 'bg-white text-stone-500 border-stone-200 hover:border-emerald-300 hover:text-emerald-600'
-          }`}
-        >
-          Enriched only · {counts.enriched}
-        </a>
+      <div className="max-w-6xl mx-auto mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <a
+            href="/?page=1"
+            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest border transition-all ${
+              !onlyEnriched
+                ? 'bg-stone-900 text-white border-stone-900'
+                : 'bg-white text-stone-500 border-stone-200 hover:border-stone-400 hover:text-stone-700'
+            }`}
+          >
+            All Papers
+          </a>
+          <a
+            href="/?page=1&filter=enriched"
+            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-widest border transition-all ${
+              onlyEnriched
+                ? 'bg-emerald-600 text-white border-emerald-600'
+                : 'bg-white text-stone-500 border-stone-200 hover:border-emerald-300 hover:text-emerald-600'
+            }`}
+          >
+            Enriched only · {counts.enriched}
+          </a>
+        </div>
+        
+        <SortDropdown />
       </div>
 
       <section className="max-w-6xl mx-auto grid grid-cols-1 gap-8">
