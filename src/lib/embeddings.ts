@@ -1,57 +1,49 @@
 // src/lib/embeddings.ts
 
 /**
- * Generates an embedding for the given text using the HuggingFace Inference API.
- * This eliminates the need for heavy local ONNX modules and fixes Vercel deployment errors.
- * 
- * Model: all-MiniLM-L6-v2 (384 dimensions)
+ * Generates an embedding for the given text using OpenAI's API.
+ * We use text-embedding-3-small and project it to 384 dimensions 
+ * to remain compatible with your existing pgvector schema.
  */
 export async function generateEmbedding(text: string): Promise<number[]> {
-  const hfToken = process.env.HUGGINGFACE_TOKEN;
+  const apiKey = process.env.OPENAI_API_KEY;
 
-  if (!hfToken) {
-    throw new Error('HUGGINGFACE_TOKEN is not set in environment variables.');
+  if (!apiKey) {
+    throw new Error('OPENAI_API_KEY is not set in environment variables.');
   }
 
-  // Sanitize input text (remove multiple newlines, limit length)
-  const input = text.replaceAll(/\n+/g, ' ').substring(0, 2000);
+  const input = text.replaceAll(/\n+/g, ' ').substring(0, 8000);
 
   try {
     const response = await fetch(
-      'https://api-inference.huggingface.co/pipeline/feature-extraction/sentence-transformers/all-MiniLM-L6-v2',
+      'https://api.openai.com/v1/embeddings',
       {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${hfToken}`,
+          'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          inputs: [input],
-          options: {
-            wait_for_model: true,
-          }
+          model: 'text-embedding-3-small',
+          input: input,
+          dimensions: 384, // Match your pgvector(384) column
         }),
       }
     );
 
     if (!response.ok) {
       const errorData = await response.json();
-      console.error('[HuggingFace API] Response error:', errorData);
-      throw new Error(`HF API error: ${response.statusText}`);
+      console.error('[OpenAI API] Response error:', errorData);
+      throw new Error(`OpenAI API error: ${response.status} ${response.statusText}`);
     }
 
     const result = await response.json();
 
-    // HF returns an array of arrays when multiple inputs are provided
-    // or a single array context depending on the specific model endpoint.
-    // For this specific pipeline, it usually returns [ [ 384 numbers ] ]
-    if (Array.isArray(result) && Array.isArray(result[0])) {
-      return result[0] as number[];
-    } else if (Array.isArray(result)) {
-      return result as number[];
+    if (result.data && result.data[0] && result.data[0].embedding) {
+      return result.data[0].embedding;
     }
 
-    throw new Error('Unexpected response format from HuggingFace');
+    throw new Error('Unexpected response format from OpenAI');
   } catch (err) {
     console.error('[Embeddings] Generation failed:', err);
     throw err;
