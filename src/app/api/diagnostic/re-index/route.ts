@@ -1,7 +1,7 @@
 // src/app/api/diagnostic/re-index/route.ts
 
 import { NextResponse } from 'next/server';
-import { prisma } from '@/lib/db';
+import prisma from '@/lib/db';
 import { generateEmbedding } from '@/lib/embeddings';
 
 export async function GET() {
@@ -13,10 +13,10 @@ export async function GET() {
     console.log("🚀 Starting Database Re-Embedding with OpenAI...");
     
     // Fetch all ideas
-    const ideas = await prisma.researchIdea.findMany({
+    const ideas = await prisma.idea.findMany({
       select: {
         id: true,
-        text: true,
+        concept: true,
       }
     });
 
@@ -26,11 +26,11 @@ export async function GET() {
 
     for (const idea of ideas) {
       try {
-        const embedding = await generateEmbedding(idea.text);
+        const embedding = await generateEmbedding(idea.concept);
         
-        // Update via raw SQL
+        // Update via raw SQL (using the @map("ideas") table name)
         await prisma.$executeRawUnsafe(
-          `UPDATE "ResearchIdea" SET embedding = $1::vector WHERE id = $2`,
+          `UPDATE "ideas" SET embedding = $1::vector WHERE id = $2`,
           `[${embedding.join(',')}]`,
           idea.id
         );
