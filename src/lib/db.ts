@@ -12,7 +12,7 @@ const pool = new pg.Pool({
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
 })
-const adapter = new PrismaPg(pool)
+const adapter = new PrismaPg(pool as any)
 
 const prismaClientSingleton = () => {
   return new PrismaClient({ adapter })

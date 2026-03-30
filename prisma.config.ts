@@ -10,6 +10,5 @@ export default defineConfig({
   },
   datasource: {
     url: `${process.env["DATABASE_URL"]}${process.env["DATABASE_URL"]?.includes('?') ? '&' : '?'}connect_timeout=30&pool_timeout=30`,
-    directUrl: process.env["DIRECT_URL"],
   },
 });
