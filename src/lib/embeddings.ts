@@ -7,6 +7,13 @@ import { pipeline, env } from '@xenova/transformers';
 env.allowLocalModels = false;
 env.cacheDir = process.env.VERCEL ? '/tmp/transformers-cache' : './.cache/transformers';
 
+// FORCE WASM BACKEND: Vercel serverless environments don't support native .so files
+// @ts-ignore - Some backend properties might be in flux in newer versions
+if (env.backends && env.backends.onnx) {
+  env.backends.onnx.wasm.numThreads = 1;
+  env.backends.onnx.node = false; 
+}
+
 let model: any = null;
 
 async function getModel() {
