@@ -3,9 +3,9 @@
 import { pipeline, env } from '@xenova/transformers';
 
 // Configure environment to avoid downloading models on every call
-// These will be cached in the .cache directory
+// Use /tmp on Vercel as it is the only writable directory
 env.allowLocalModels = false;
-env.cacheDir = './.cache/transformers';
+env.cacheDir = process.env.VERCEL ? '/tmp/transformers-cache' : './.cache/transformers';
 
 let model: any = null;
 
