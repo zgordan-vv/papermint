@@ -20,7 +20,7 @@ export async function validateAppPassword(formData: FormData) {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30, // 30 days
+      maxAge: 31536000, // 1 year
       path: '/'
     })
     return { success: true }
