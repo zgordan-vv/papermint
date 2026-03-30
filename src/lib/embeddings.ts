@@ -14,7 +14,7 @@ export async function generateEmbedding(text: string): Promise<number[]> {
   }
 
   // Sanitize input text (remove multiple newlines, limit length)
-  const input = text.replace(/\n+/g, ' ').substring(0, 2000);
+  const input = text.replaceAll(/\n+/g, ' ').substring(0, 2000);
 
   try {
     const response = await fetch(
