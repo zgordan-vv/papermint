@@ -14,14 +14,21 @@ export const metadata: Metadata = {
   description: "Transform academic research into actionable business ideas.",
 };
 
-export default function RootLayout({
+import { cookies } from 'next/headers'
+import { PasswordGate } from '@/components/PasswordGate'
+
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const cookieStore = await cookies()
+  const isAuthenticated = cookieStore.get('papermint_session')?.value === 'authenticated'
+
   return (
     <html lang="en" className={`${inter.variable} ${outfit.variable} ${playfair.variable} scroll-smooth`}>
       <body className="font-sans antialiased text-stone-900 bg-[#fafaf8]">
+        {!isAuthenticated && <PasswordGate />}
         <nav className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 bg-white/80 backdrop-blur-3xl border border-stone-200 px-2 py-2 rounded-full shadow-2xl flex items-center gap-1">
           <Link href="/" className="px-5 py-2.5 rounded-full text-xs font-black uppercase tracking-widest text-stone-400 hover:text-stone-900 transition-colors hover:bg-stone-50">
             Feed
