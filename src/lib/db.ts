@@ -12,7 +12,7 @@ if (!connectionString) {
 
 const pool = new pg.Pool({ 
   connectionString: connectionString || '',
-  max: 2,
+  max: 1,
   idleTimeoutMillis: 30000,
   connectionTimeoutMillis: 10000,
 })
