@@ -170,11 +170,6 @@ this is my new business idea, what do you think about it?
         <span className={`px-3 py-1 rounded-full text-xs font-bold ${COMPLEXITY_COLORS[comp] ?? 'text-stone-600 bg-stone-100'}`}>
           {COMPLEXITY_LABELS[comp] ?? comp}
         </span>
-        {targetCustomer && (
-          <span className="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-100 italic">
-            Customer: <span className="not-italic">{targetCustomer}</span>
-          </span>
-        )}
       </div>
 
       {/* Header with Title and Pin */}
@@ -210,25 +205,35 @@ this is my new business idea, what do you think about it?
           </button>
         </div>
 
+        {/* Customer */}
+        {targetCustomer && (
+          <div className="flex gap-8">
+            <span className="text-stone-400 text-xs font-black uppercase tracking-widest w-24 shrink-0 pt-0.5">Customer</span>
+            <p className="text-base font-medium leading-relaxed text-stone-100 italic">
+              {targetCustomer}
+            </p>
+          </div>
+        )}
+
         {/* Problem */}
-        <div className="flex gap-4">
-          <span className="text-red-400 text-xs font-black uppercase tracking-widest w-20 shrink-0 pt-0.5">Problem</span>
+        <div className="flex gap-8">
+          <span className="text-red-400 text-xs font-black uppercase tracking-widest w-24 shrink-0 pt-0.5">Problem</span>
           <p className="text-base font-medium leading-relaxed text-stone-100">
             {pitch?.elevatorSpeech?.problem || problem || (targetCustomer ? `${targetCustomer} are struggling with the specific inefficiencies identified in this research.` : 'Companies are struggling with a specific gap identified in this research.')}
           </p>
         </div>
 
         {/* Solution */}
-        <div className="flex gap-4">
-          <span className="text-indigo-400 text-xs font-black uppercase tracking-widest w-20 shrink-0 pt-0.5">Solution</span>
+        <div className="flex gap-8">
+          <span className="text-indigo-400 text-xs font-black uppercase tracking-widest w-24 shrink-0 pt-0.5">Solution</span>
           <p className="text-base font-medium leading-relaxed text-stone-100">
             {pitch?.elevatorSpeech?.solution || `${concept}.`}
           </p>
         </div>
 
         {/* Model or Value */}
-        <div className="flex gap-4">
-          <span className="text-amber-400 text-xs font-black uppercase tracking-widest w-20 shrink-0 pt-0.5">
+        <div className="flex gap-8">
+          <span className="text-amber-400 text-xs font-black uppercase tracking-widest w-24 shrink-0 pt-0.5">
             {pitch?.elevatorSpeech?.value ? 'Edge' : 'Model'}
           </span>
           <p className="text-base font-medium leading-relaxed text-stone-100">
@@ -238,8 +243,8 @@ this is my new business idea, what do you think about it?
 
         {/* Opportunity/CTA */}
         {(pitch?.elevatorSpeech?.cta || moat) && (
-          <div className="flex gap-4">
-            <span className="text-emerald-400 text-xs font-black uppercase tracking-widest w-20 shrink-0 pt-0.5">Opportunity</span>
+          <div className="flex gap-8">
+            <span className="text-emerald-400 text-xs font-black uppercase tracking-widest w-24 shrink-0 pt-0.5">Opportunity</span>
             <p className="text-base font-medium leading-relaxed text-stone-100 italic">
               {pitch?.elevatorSpeech?.cta || moat}
             </p>
