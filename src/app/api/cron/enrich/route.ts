@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const batchSize = process.env.NODE_ENV === 'development' ? 20 : 5;
+    const batchSize = process.env.NODE_ENV === 'development' ? 20 : 2;
     await processPapersQueue(batchSize);
     return NextResponse.json({ success: true, batchSize });
   } catch (err) {

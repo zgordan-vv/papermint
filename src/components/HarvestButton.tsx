@@ -20,8 +20,14 @@ export function HarvestButton() {
         setStatus('enriching');
       }
       
-      const enrichRes = await triggerEnrichAction();
-      if (!enrichRes.success) throw new Error(enrichRes.error || 'Enrichment failed');
+      // Process in 5 batches of 2 (defined in the server action) to get 10 ideas total
+      // and avoid Vercel's 10s timeout per request.
+      const totalBatches = 5;
+      for (let i = 0; i < totalBatches; i++) {
+        console.log(`🚀 Processing batch ${i + 1}/${totalBatches}...`);
+        const enrichRes = await triggerEnrichAction();
+        if (!enrichRes.success) throw new Error(enrichRes.error || 'Enrichment failed');
+      }
       
       setStatus('done');
       window.location.reload();
