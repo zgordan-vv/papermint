@@ -170,6 +170,11 @@ this is my new business idea, what do you think about it?
         <span className={`px-3 py-1 rounded-full text-xs font-bold ${COMPLEXITY_COLORS[comp] ?? 'text-stone-600 bg-stone-100'}`}>
           {COMPLEXITY_LABELS[comp] ?? comp}
         </span>
+        {targetCustomer && (
+          <span className="px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-100 italic">
+            Customer: <span className="not-italic">{targetCustomer}</span>
+          </span>
+        )}
       </div>
 
       {/* Header with Title and Pin */}
