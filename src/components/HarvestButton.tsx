@@ -7,11 +7,13 @@ import { triggerHarvestAction, triggerEnrichAction, retryFailedAction, triggerCo
 
 export function HarvestButton() {
   const [status, setStatus] = useState<'idle' | 'harvesting' | 'enriching' | 'colliding' | 'done' | 'error'>('idle');
+  const [currentBatch, setCurrentBatch] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [fetchNew, setFetchNew] = useState(false);
 
   const startPipeline = async () => {
     setStatus(fetchNew ? 'harvesting' : 'enriching');
+    setCurrentBatch(0);
     setError(null);
     try {
       if (fetchNew) {
@@ -20,11 +22,9 @@ export function HarvestButton() {
         setStatus('enriching');
       }
       
-      // Process in 5 batches of 2 (defined in the server action) to get 10 ideas total
-      // and avoid Vercel's 10s timeout per request.
       const totalBatches = 5;
       for (let i = 0; i < totalBatches; i++) {
-        console.log(`🚀 Processing batch ${i + 1}/${totalBatches}...`);
+        setCurrentBatch(i + 1);
         const enrichRes = await triggerEnrichAction();
         if (!enrichRes.success) throw new Error(enrichRes.error || 'Enrichment failed');
       }
@@ -113,7 +113,7 @@ export function HarvestButton() {
             }`}
           >
             {status === 'harvesting' && 'Fetching...'}
-            {status === 'enriching' && 'Thinking...'}
+            {status === 'enriching' && `Thinking (${currentBatch}/5)...`}
             {status === 'colliding' && 'Waiting...'}
             {status === 'idle' && (fetchNew ? 'Harvest & Think' : 'Run AI Thinking')}
             {status === 'done' && 'Done!'}
