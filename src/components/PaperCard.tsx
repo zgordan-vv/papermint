@@ -49,7 +49,7 @@ export function PaperCard({ paper }: PaperCardProps) {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {paper.domains.map(d => <DomainTag key={d} domain={d} />)}
+          {Array.isArray(paper.domains) && paper.domains.map(d => <DomainTag key={d} domain={d} />)}
         </div>
       </div>
 

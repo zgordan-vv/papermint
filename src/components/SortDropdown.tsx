@@ -27,6 +27,7 @@ export function SortDropdown() {
         onChange={handleSortChange}
         className="bg-white border-2 border-stone-100 rounded-xl px-4 py-2 text-xs font-bold text-stone-700 focus:outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 transition-all cursor-pointer hover:border-stone-200"
       >
+        <option value="recently_enriched">Recently Enriched Ideas</option>
         <option value="paper_newest">Latest Academic Research</option>
         <option value="db_newest">Latest in Database</option>
         <option value="shuffle">Serendipity (Shuffle)</option>

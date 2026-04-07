@@ -29,7 +29,9 @@ async function getPapers(page: number, onlyEnriched: boolean, sort: string = 'db
     // Deterministic sorting
     const orderBy: any = sort === 'paper_newest' 
       ? { publishedAt: 'desc' } 
-      : { ingestedAt: 'desc' };
+      : sort === 'recently_enriched'
+        ? { enrichedAt: 'desc' }
+        : { ingestedAt: 'desc' };
 
     [papers, total] = await Promise.all([
       prisma.paper.findMany({
@@ -78,6 +80,11 @@ async function getPapers(page: number, onlyEnriched: boolean, sort: string = 'db
       promptVersion: p.promptVersion || p.prompt_version,
       ingestedAt: p.ingestedAt || p.ingested_at,
       enrichedAt: p.enrichedAt || p.enriched_at,
+      domains: Array.isArray(p.domains) 
+        ? p.domains 
+        : (typeof p.domains === 'string' 
+            ? p.domains.replace(/[{}]/g, '').split(',').filter(Boolean) 
+            : []),
       ideas: ideasByPaperId[p.id] ?? [],
     })),
     total,
