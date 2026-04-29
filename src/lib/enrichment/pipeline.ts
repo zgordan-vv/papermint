@@ -8,7 +8,7 @@ import fs from 'fs';
 import path from 'path';
 
 const PROMPT_V1_DIR = path.join(process.cwd(), 'src/lib/prompts/v1');
-const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-3-haiku-20240307';
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-4-5';
 
 // CACHED PROMPTS
 const PROMPT_CACHE = new Map<string, string>();

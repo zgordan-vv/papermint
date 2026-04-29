@@ -3,7 +3,7 @@
 import { CommercialSignal, IdeaGenerationOutput } from '@/types';
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
-const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-3-haiku-20240307';
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-4-5';
 
 interface ClaudeMessage {
   role: 'user' | 'assistant';
