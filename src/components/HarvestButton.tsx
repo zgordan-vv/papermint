@@ -22,7 +22,7 @@ export function HarvestButton() {
         setStatus('enriching');
       }
       
-      const totalBatches = 5;
+      const totalBatches = 2;
       for (let i = 0; i < totalBatches; i++) {
         setCurrentBatch(i + 1);
         const enrichRes = await triggerEnrichAction();
@@ -113,7 +113,7 @@ export function HarvestButton() {
             }`}
           >
             {status === 'harvesting' && 'Fetching...'}
-            {status === 'enriching' && `Thinking (${currentBatch}/5)...`}
+            {status === 'enriching' && `Thinking (${currentBatch}/2)...`}
             {status === 'colliding' && 'Waiting...'}
             {status === 'idle' && (fetchNew ? 'Harvest & Think' : 'Run AI Thinking')}
             {status === 'done' && 'Done!'}

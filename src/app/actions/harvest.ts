@@ -19,7 +19,7 @@ export async function triggerHarvestAction() {
 
 export async function triggerEnrichAction() {
   try {
-    const batchSize = process.env.NODE_ENV === 'production' ? 2 : 50;
+    const batchSize = process.env.NODE_ENV === 'production' ? 5 : 50;
     await processPapersQueue(batchSize);
     return { success: true, batchSize };
   } catch (err) {
