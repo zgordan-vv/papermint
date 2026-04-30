@@ -14,13 +14,21 @@ export async function GET(
   const { id } = await params;
   const refresh = req.nextUrl.searchParams.get('refresh') === '1';
 
+  console.log(`[PITCH] Request for idea ${id} (refresh=${refresh})`);
+
   const idea = await prisma.idea.findUnique({ where: { id } });
-  if (!idea) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  if (!idea) {
+    console.error(`[PITCH] Idea ${id} not found`);
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
 
   // Return cached pitch only if it exists, is valid (has deepDive), and no refresh is requested
   if (idea.pitch && (idea.pitch as any).deepDive && !refresh) {
+    console.log(`[PITCH] Returning valid cached pitch for ${id}`);
     return NextResponse.json(idea.pitch);
   }
+
+  console.log(`[PITCH] Cache miss or invalid for ${id}, generating fresh pitch...`);
 
   // Fetch source paper for context
   const paperLink = await prisma.ideaPaper.findFirst({ where: { ideaId: id } });
@@ -37,23 +45,33 @@ export async function GET(
     .replace('{{moat}}', idea.moat ?? '')
     .replace('{{summary}}', paper?.summary ?? 'No source paper summary available.');
 
-  const res = await callClaude(
-    'You are a startup pitch coach. Generate investor pitches from research-based business ideas.',
-    [{ role: 'user', content: prompt }],
-    1500
-  );
+  try {
+    console.log(`[PITCH] Calling Claude for ${id}...`);
+    const res = await callClaude(
+      'You are a startup pitch coach. Generate investor pitches from research-based business ideas.',
+      [{ role: 'user', content: prompt }],
+      2000 // Increased tokens for safety
+    );
 
-  // Use robust parsing
-  const pitch = safeJsonParse(res.text);
+    console.log(`[PITCH] Claude responded for ${id}. Length: ${res.text.length} chars.`);
 
-  // Persist to DB
-  await prisma.idea.update({
-    where: { id },
-    data: {
-      pitch,
-      pitchedAt: new Date(),
-    },
-  });
+    // Use robust parsing
+    const pitch = safeJsonParse(res.text);
+    console.log(`[PITCH] Parsed pitch for ${id}. Has deepDive: ${!!(pitch as any).deepDive}`);
 
-  return NextResponse.json(pitch);
+    // Persist to DB
+    await prisma.idea.update({
+      where: { id },
+      data: {
+        pitch,
+        pitchedAt: new Date(),
+      },
+    });
+
+    console.log(`[PITCH] Successfully updated DB and returning for ${id}`);
+    return NextResponse.json(pitch);
+  } catch (err) {
+    console.error(`[PITCH] CRITICAL ERROR for ${id}:`, err);
+    return NextResponse.json({ error: String(err) }, { status: 500 });
+  }
 }
