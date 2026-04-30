@@ -4,7 +4,7 @@ import { CommercialSignal, IdeaGenerationOutput } from '@/types';
 import { safeJsonParse } from './json';
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
-const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-4-5';
+const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-3-5-haiku-20241022';
 
 interface ClaudeMessage {
   role: 'user' | 'assistant';
