@@ -1,10 +1,12 @@
-// src/components/PaperCard.tsx
+'use client';
 
 import { Source, Domain, ProcessingStatus } from '@/types';
 import { SourceBadge } from './SourceBadge';
 import { DomainTag } from './DomainTag';
 import { NoveltyBadge } from './NoveltyBadge';
 import { IdeaBrief } from './IdeaBrief';
+import { retrySinglePaperAction } from '@/app/actions/harvest';
+import { useState } from 'react';
 
 interface PaperCardProps {
   paper: {
@@ -31,6 +33,19 @@ interface PaperCardProps {
 }
 
 export function PaperCard({ paper }: PaperCardProps) {
+  const [status, setStatus] = useState<ProcessingStatus>(paper.processingStatus);
+  const [loading, setLoading] = useState(false);
+
+  const handleRetry = async () => {
+    setLoading(true);
+    const res = await retrySinglePaperAction(paper.id);
+    if (res.success) {
+      setStatus('pending' as any);
+      // Optional: you could trigger the global enrichment here or just let the user click the main button
+    }
+    setLoading(false);
+  };
+
   return (
     <div className="bg-stone-50/50 rounded-2xl border border-stone-200 p-6 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-[0_8px_30px_-4px_rgba(0,0,0,0.1)] transition-all duration-300 group">
       <div className="flex flex-col md:flex-row justify-between items-start gap-4 mb-4">
@@ -62,11 +77,32 @@ export function PaperCard({ paper }: PaperCardProps) {
             </p>
           </div>
         ) : (
-          <div className="flex items-center gap-2 py-4 text-stone-400">
-            <div className="w-2 h-2 rounded-full bg-stone-300 animate-pulse"></div>
-            <span className="text-xs font-medium tracking-wide italic">
-              {paper.processingStatus === 'enriching' ? 'AI processing...' : 'Pending enrichment'}
-            </span>
+          <div className="flex items-center justify-between py-4">
+            <div className="flex items-center gap-3">
+              <div className={`w-2.5 h-2.5 rounded-full ${
+                status === 'enriching' ? 'bg-indigo-400 animate-pulse' : 
+                status === 'failed' ? 'bg-rose-400' : 'bg-stone-300'
+              }`}></div>
+              <span className="text-xs font-bold tracking-wide uppercase">
+                {status === 'enriching' ? (
+                  <span className="text-indigo-600/60">AI thinking...</span>
+                ) : status === 'failed' ? (
+                  <span className="text-rose-500/80">Enrichment Failed</span>
+                ) : (
+                  <span className="text-stone-400">Ready for AI</span>
+                )}
+              </span>
+            </div>
+
+            {status === 'failed' && (
+              <button 
+                onClick={handleRetry}
+                disabled={loading}
+                className="text-[10px] font-black text-indigo-600 uppercase tracking-widest hover:bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-100 transition-all disabled:opacity-50"
+              >
+                {loading ? 'Resetting...' : 'Retry Enrichment'}
+              </button>
+            )}
           </div>
         )}
       </div>

@@ -253,7 +253,7 @@ this is my new business idea, what do you think about it?
       </div>
 
       {/* Deep dive — on demand or cached */}
-      {!pitch && !loading && (
+      {!pitch?.deepDive && !loading && (
         <button
           onClick={() => fetchPitch(false)}
           className="w-full py-5 rounded-2xl border-2 border-dashed border-indigo-200 text-indigo-500 font-bold text-sm tracking-wide hover:border-indigo-400 hover:bg-indigo-50/50 transition-all"

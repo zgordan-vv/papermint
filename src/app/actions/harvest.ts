@@ -54,3 +54,16 @@ export async function retryFailedAction() {
     return { success: false, error: String(err) };
   }
 }
+
+export async function retrySinglePaperAction(paperId: string) {
+  try {
+    await prisma.paper.update({
+      where: { id: paperId },
+      data: { processingStatus: ProcessingStatus.pending },
+    });
+    return { success: true };
+  } catch (err) {
+    console.error('Retry Single Paper Error:', err);
+    return { success: false, error: String(err) };
+  }
+}
