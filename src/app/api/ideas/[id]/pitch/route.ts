@@ -17,8 +17,8 @@ export async function GET(
   const idea = await prisma.idea.findUnique({ where: { id } });
   if (!idea) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  // Return cached pitch unless refresh is requested
-  if (idea.pitch && !refresh) {
+  // Return cached pitch only if it exists, is valid (has deepDive), and no refresh is requested
+  if (idea.pitch && (idea.pitch as any).deepDive && !refresh) {
     return NextResponse.json(idea.pitch);
   }
 
