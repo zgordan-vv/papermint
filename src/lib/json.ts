@@ -4,118 +4,115 @@
 export function safeJsonParse<T = any>(input: string): T {
   let cleaned = input.trim();
   
-  // 1. Try to extract the JSON block if it's wrapped in markdown code blocks or has extra text
-  // We look for the FIRST '{' and the LAST '}'
+  // 1. Try to find the JSON block. We look for the FIRST '{' and try to find its match,
+  // or just the last '}' if we suspect truncation.
+  let jsonString = cleaned;
   const startIdx = cleaned.indexOf('{');
-  const endIdx = cleaned.lastIndexOf('}');
-  
-  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
-    cleaned = cleaned.substring(startIdx, endIdx + 1);
+  if (startIdx !== -1) {
+    const endIdx = cleaned.lastIndexOf('}');
+    if (endIdx > startIdx) {
+      jsonString = cleaned.substring(startIdx, endIdx + 1);
+    }
   }
 
-  // 2. Handle unescaped newlines in strings which are common in LLM outputs
-  // This regex looks for newlines inside double quotes and replaces them with \n
-  // It's a bit naive but handles the most common case.
-  const sanitized = cleaned.replace(/"([^"]*)"/g, (match, content) => {
+  // 2. Pre-clean: handle unescaped newlines in strings
+  const sanitized = jsonString.replace(/"([^"]*)"/g, (match, content) => {
     return '"' + content.replace(/\n/g, '\\n').replace(/\r/g, '\\r') + '"';
   });
 
   try {
     return JSON.parse(sanitized) as T;
   } catch (err: any) {
-    console.warn('JSON parse failed, attempting repair...', err.message);
+    console.warn(`[JSON Parse] Initial failed: ${err.message}. Attempting repair...`);
     
+    // 3. Attempt repair
     try {
       const repaired = repairTruncatedJson(sanitized);
       return JSON.parse(repaired) as T;
     } catch (repairErr: any) {
-      console.error('JSON repair also failed:', repairErr.message);
-      // Last resort: try the original cleaned string with repair
-      try {
-        const repairedOriginal = repairTruncatedJson(cleaned);
-        return JSON.parse(repairedOriginal) as T;
-      } catch (finalErr) {
-        throw err; // Throw the original error if all else fails
+      console.error(`[JSON Repair] Failed: ${repairErr.message}`);
+      
+      // 4. Emergency fallback: if we have "ideas" but it's broken, try to at least get what we can
+      if (sanitized.includes('"ideas"')) {
+         console.warn('[JSON Repair] Trying emergency ideas extraction...');
+         try {
+           return extractPartialIdeas(sanitized) as any;
+         } catch (e) {}
       }
+      
+      // If all fails, throw the original error with a bit more context
+      throw new Error(`JSON failed: ${err.message}. Raw head: ${sanitized.substring(0, 100)}...`);
     }
   }
 }
 
 /**
- * Very basic attempt to close open strings, arrays, and objects in truncated JSON.
+ * Specifically targets the "ideas" array and tries to extract any complete objects from it
+ * if the overall JSON is too broken to repair.
  */
+function extractPartialIdeas(json: string): any {
+  const ideasMatch = json.match(/"ideas"\s*:\s*\[([\s\S]*)/);
+  if (!ideasMatch) return { ideas: [] };
+  
+  const ideasContent = ideasMatch[1];
+  const objects = [];
+  let depth = 0;
+  let start = -1;
+  
+  for (let i = 0; i < ideasContent.length; i++) {
+    if (ideasContent[i] === '{') {
+      if (depth === 0) start = i;
+      depth++;
+    } else if (ideasContent[i] === '}') {
+      depth--;
+      if (depth === 0 && start !== -1) {
+        try {
+          objects.push(JSON.parse(ideasContent.substring(start, i + 1)));
+        } catch (e) {}
+        start = -1;
+      }
+    }
+  }
+  
+  return { ideas: objects };
+}
+
 function repairTruncatedJson(json: string): string {
   let repaired = json.trim();
 
-  // 1. Remove trailing noise: if it doesn't end with a "closing-like" character, 
-  // try to backtrack to the last meaningful position.
-  // This helps when it's cut off mid-key like: "ideas": [{"conc
-  const lastBrace = repaired.lastIndexOf('}');
-  const lastBracket = repaired.lastIndexOf(']');
-  const lastQuote = repaired.lastIndexOf('"');
-  const lastComma = repaired.lastIndexOf(',');
-  
-  // If we're really messy at the end, try to strip back to the last valid separator
-  const lastValidIndex = Math.max(lastBrace, lastBracket, lastQuote, lastComma);
-  if (lastValidIndex > 0 && lastValidIndex < repaired.length - 1) {
-    // If the trailing part looks like a partial key or value (no closing char)
-    const trailing = repaired.substring(lastValidIndex + 1);
-    if (!/^[}\]\s]*$/.test(trailing)) {
-      repaired = repaired.substring(0, lastValidIndex + 1);
-    }
+  // Strip trailing noise until we hit a character that could be part of JSON
+  while (repaired.length > 0 && !['}', ']', '"', ',', ':', 'e', 'l', 'u', 't', 'f', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].includes(repaired[repaired.length - 1].toLowerCase())) {
+    repaired = repaired.slice(0, -1);
   }
 
-  // 2. Remove trailing comma
-  repaired = repaired.trim().replace(/,$/, '');
+  // Remove trailing comma or partial key
+  repaired = repaired.replace(/,\s*$/, '').replace(/,\s*"[^"]*$/, '');
 
-  // 3. Track open structures
   let stack: string[] = [];
   let inString = false;
   let escaped = false;
 
   for (let i = 0; i < repaired.length; i++) {
     const char = repaired[i];
-    
-    if (escaped) {
-      escaped = false;
-      continue;
-    }
-
-    if (char === '\\') {
-      escaped = true;
-      continue;
-    }
-
-    if (char === '"') {
-      inString = !inString;
-      continue;
-    }
-
+    if (escaped) { escaped = false; continue; }
+    if (char === '\\') { escaped = true; continue; }
+    if (char === '"') { inString = !inString; continue; }
     if (!inString) {
       if (char === '{') stack.push('}');
       if (char === '[') stack.push(']');
-      if (char === '}') {
-        if (stack[stack.length - 1] === '}') stack.pop();
-      }
-      if (char === ']') {
-        if (stack[stack.length - 1] === ']') stack.pop();
-      }
+      if (char === '}' && stack[stack.length - 1] === '}') stack.pop();
+      if (char === ']' && stack[stack.length - 1] === ']') stack.pop();
     }
   }
 
-  // 4. Close all open structures
-  if (inString) {
-    repaired += '"';
-  }
-
-  // If the last character is a colon, we need to add a placeholder value
-  if (repaired.trim().endsWith(':')) {
-    repaired += ' ""';
-  }
+  if (inString) repaired += '"';
+  
+  // If it ends mid-key/value without a comma, it's often better to just close it
+  // But if it ends with a colon, we need a value
+  if (repaired.endsWith(':')) repaired += ' ""';
 
   while (stack.length > 0) {
-    const closingChar = stack.pop();
-    repaired += closingChar;
+    repaired += stack.pop();
   }
 
   return repaired;
