@@ -4,6 +4,7 @@ import prisma from '@/lib/db';
 import { ProcessingStatus, Prisma } from '@prisma/client';
 import { analyzePaperWithDeepSeek } from '@/lib/deepseek';
 import { generateEmbedding } from '@/lib/embeddings';
+import { safeJsonParse } from '../json';
 import fs from 'fs';
 import path from 'path';
 
@@ -56,12 +57,13 @@ export async function processPapersQueue(batchSize: number = 50) {
     data: { processingStatus: ProcessingStatus.enriching },
   });
 
-  for (const paper of papers) {
+  const enrichPrompt = getPrompt('enrich');
+
+  // Process batch in parallel
+  await Promise.all(papers.map(async (paper) => {
     try {
       console.log(`Processing paper: ${paper.title}...`);
       
-      const enrichPrompt = getPrompt('enrich');
-
       const result = await analyzePaperWithDeepSeek(
         paper.title,
         paper.abstract || '',
@@ -124,7 +126,7 @@ export async function processPapersQueue(batchSize: number = 50) {
         data: { processingStatus: ProcessingStatus.failed },
       });
     }
-  }
+  }));
 }
 
 export async function processCollisionsQueue() {
@@ -164,8 +166,7 @@ export async function processCollisionsQueue() {
       4000
     );
 
-    const jsonRaw = res.text.trim().replace(/```json\n?|\n?```/g, '');
-    const data = JSON.parse(jsonRaw);
+    const data = safeJsonParse(res.text);
 
     for (const coll of data.collisions || []) {
       // Generate embedding for collision

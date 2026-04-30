@@ -1,4 +1,5 @@
 // src/lib/deepseek.ts
+import { safeJsonParse } from './json';
 
 const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
 
@@ -58,9 +59,8 @@ export async function analyzePaperWithDeepSeek(
   // Single unified call to DeepSeek
   const res = await callDeepSeek(prompt, [{ role: 'user', content: paperText }], 4000);
   
-  // Clean JSON response
-  const jsonRaw = res.text.trim().replace(/```json\n?|\n?```/g, '');
-  const data = JSON.parse(jsonRaw);
+  // Use robust parsing
+  const data = safeJsonParse(res.text);
 
   return {
     summary: data.summary || '',

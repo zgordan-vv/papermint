@@ -3,6 +3,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { callClaude } from '@/lib/claude';
+import { safeJsonParse } from '@/lib/json';
 import fs from 'fs';
 import path from 'path';
 
@@ -42,8 +43,8 @@ export async function GET(
     1500
   );
 
-  const json = res.text.trim().replace(/```json\n?|\n?```/g, '');
-  const pitch = JSON.parse(json);
+  // Use robust parsing
+  const pitch = safeJsonParse(res.text);
 
   // Persist to DB
   await prisma.idea.update({

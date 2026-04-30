@@ -1,6 +1,7 @@
 // src/lib/claude.ts
 
 import { CommercialSignal, IdeaGenerationOutput } from '@/types';
+import { safeJsonParse } from './json';
 
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 const CLAUDE_MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-4-5';
@@ -101,9 +102,8 @@ export async function analyzePaperWithClaude(
   // Perform a single unified call to Claude
   const res = await callClaude(prompt, [{ role: 'user', content: paperText }], 4000);
   
-  // Clean JSON response
-  const jsonRaw = res.text.trim().replace(/```json\n?|\n?```/g, '');
-  const data = JSON.parse(jsonRaw);
+  // Use robust parsing
+  const data = safeJsonParse(res.text);
 
   return {
     summary: data.summary || '',

@@ -8,13 +8,13 @@ Abstract: {{abstract}}
 Domains: {{domains}}
 
 ### Instructions:
-1. **Summary**: Write a 2-3 sentence summary in plain language. Focus on WHAT was found, not HOW. A high-school student should understand it.
+1. **Summary**: Write a 2-3 sentence summary in plain language. MAX 50 WORDS. Focus on WHAT was found, not HOW. A high-school student should understand it.
 2. **Commercial Signal**: 
    - Identify the specific Problem/Pain Point.
    - Who explicitly has the budget to pay for a solution (Who Pays)?
    - What are the Current Solutions and why are they failing?
    - Novelty Score: 1-10 (How unique is this insight?).
-   - Novelty Rationale: One sentence on why it's a 10 vs. a 3.
+   - Novelty Rationale: One short sentence on why it's a 10 vs. a 3. MAX 20 WORDS.
 3. **Idea Generation**:
    - Create 1-3 business ideas.
    - NO GENERIC PATTERNS. Avoid "marketplace for X" or "Uber for Y".
@@ -42,7 +42,7 @@ Respond ONLY with valid JSON:
       "targetCustomer": "...",
       "revenueModel": "...",
       "complexity": "weekend|month|quarter",
-      "moat": "..."
+      "moat": "One sentence on the competitive advantage. MAX 30 WORDS."
     }
   ]
 }
