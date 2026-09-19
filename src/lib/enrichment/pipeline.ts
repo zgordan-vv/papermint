@@ -71,50 +71,51 @@ export async function processPapersQueue(batchSize: number = 50) {
         enrichPrompt
       );
 
-      // Save enrichment results
-      await prisma.$transaction(async (tx) => {
-        // 1. Update Paper with summary and novelty
-        await tx.paper.update({
-          where: { id: paper.id },
+      // 1. Generate embeddings for all ideas in parallel outside any DB transaction
+      const ideasWithEmbeddings = await Promise.all(
+        result.ideas.map(async (ideaData: any) => {
+          const textToEmbed = `${ideaData.concept}. ${ideaData.problem}`.slice(0, 1000);
+          const embedding = await generateEmbedding(textToEmbed).catch(() => null);
+          return { ideaData, embedding };
+        })
+      );
+
+      // 2. Persist ideas and their vector embeddings
+      for (const { ideaData, embedding } of ideasWithEmbeddings) {
+        const idea = await prisma.idea.create({
           data: {
-            summary: result.summary,
-            noveltyScore: result.commercialSignal.noveltyScore,
-            processingStatus: ProcessingStatus.enriched,
-            enrichedAt: new Date(),
+            concept: ideaData.concept,
+            problem: ideaData.problem,
+            ideaType: ideaData.ideaType,
+            targetCustomer: ideaData.targetCustomer,
+            revenueModel: ideaData.revenueModel,
+            complexity: ideaData.complexity,
+            moat: ideaData.moat,
+            domains: paper.domains,
+            papers: {
+              create: { paperId: paper.id }
+            }
           },
         });
 
-        // 2. Create Ideas and associate with Paper
-        for (const ideaData of result.ideas) {
-          // Generate embedding for the idea (concept + problem)
-          const textToEmbed = `${ideaData.concept}. ${ideaData.problem}`.slice(0, 1000);
-          const embedding = await generateEmbedding(textToEmbed).catch(() => null);
-
-          const idea = await tx.idea.create({
-            data: {
-              concept: ideaData.concept,
-              problem: ideaData.problem,
-              ideaType: ideaData.ideaType,
-              targetCustomer: ideaData.targetCustomer,
-              revenueModel: ideaData.revenueModel,
-              complexity: ideaData.complexity,
-              moat: ideaData.moat,
-              domains: paper.domains,
-              papers: {
-                create: { paperId: paper.id }
-              }
-            },
-          });
-
-          // Generate and save embedding separately using Raw SQL for pgvector
-          if (embedding) {
-            await tx.$executeRawUnsafe(
-              `UPDATE ideas SET embedding = $1::vector WHERE id = $2`,
-              `[${embedding.join(',')}]`,
-              idea.id
-            );
-          }
+        if (embedding) {
+          await prisma.$executeRawUnsafe(
+            `UPDATE ideas SET embedding = $1::vector WHERE id = $2`,
+            `[${embedding.join(',')}]`,
+            idea.id
+          );
         }
+      }
+
+      // 3. Mark Paper as enriched with summary and novelty
+      await prisma.paper.update({
+        where: { id: paper.id },
+        data: {
+          summary: result.summary,
+          noveltyScore: result.commercialSignal.noveltyScore,
+          processingStatus: ProcessingStatus.enriched,
+          enrichedAt: new Date(),
+        },
       });
 
       console.log(`Successfully enriched: ${paper.title}`);
